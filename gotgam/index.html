@@ -135,6 +135,33 @@
     #levels button, #music { width:44px; height:44px; font-size:20px; } .ko { font-size:23px; } .en { font-size:15px; margin-top:1px; } .mix { font-size:20px; line-height:1.4; }
     #words { margin-top:4px; } .wcard { padding:3px 12px 3px 3px; } .wcard .pic { width:48px; height:36px; font-size:26px; } .wcard b { font-size:21px; display:inline; } .wcard i { font-size:13px; display:inline; margin-left:8px; } .tile { display:grid; grid-template-columns:42% 1fr; grid-template-rows:1fr 1fr; column-gap:6px; padding:5px; } .tile img { grid-row:1/3; height:100%; min-height:0; } .tile b { align-self:end; font-size:17px; } .tile i { align-self:start; white-space:normal; font-size:12px; }
   }
+
+  /* Subtitles over the picture, like a video player (Dec 23, 2026). The controls fade while a page is being read. */
+  #bar { background:linear-gradient(rgba(16,20,38,0), rgba(16,20,38,.62) 45%, rgba(16,20,38,.86)); border-radius:0; box-shadow:none; pointer-events:none; }
+  #bar button, #bar [data-w] { pointer-events:auto; }
+  .ko, .mix { color:#fff; text-shadow:0 2px 3px rgba(0,0,0,.75), 0 0 10px rgba(0,0,0,.45); } .en { color:#F4EAD5; text-shadow:0 1px 3px rgba(0,0,0,.8); }
+  .hl { color:#FFD27A; } .k { color:#FFD27A; } .chip, .chip .k { color:var(--ink); text-shadow:none; }
+  .w.now, .chip.now, .hl.now { color:var(--ink); text-shadow:none; }
+  #dots i { background:rgba(244,234,213,.38); }
+  #music, #levels, #left, #next, #dots { transition:opacity .35s; }
+  @media (orientation:landscape) {
+    #scene { bottom:0; }
+    #bar { min-height:0; align-items:end; padding-top:34px; padding-bottom:max(18px,env(safe-area-inset-bottom)); }
+    #dots { position:absolute; left:0; right:0; bottom:5px; height:6px; } #dots i { width:6px; height:6px; }
+    #back, #next { width:72px; height:72px; } #repeat { width:54px; height:54px; }
+    #words { position:fixed; left:0; right:0; top:max(10px,env(safe-area-inset-top)); margin:0 auto; width:max-content; max-width:calc(100vw - 420px); flex-wrap:nowrap; }
+    body.quiet #music, body.quiet #levels, body.quiet #left, body.quiet #next, body.quiet #dots { opacity:0; }
+    body.quiet #music, body.quiet #levels, body.quiet #bar button:not([data-w]) { pointer-events:none; }
+  }
+  @media (max-height:480px) and (orientation:landscape) {
+    #bar { padding-top:22px; padding-bottom:max(14px,env(safe-area-inset-bottom)); } #back, #next { width:54px; height:54px; } #repeat { width:42px; height:42px; } #left { gap:8px; }
+    #levels button, #music { width:40px; height:40px; font-size:18px; } #words { max-width:calc(100vw - 330px); gap:8px; }
+  }
+  @media (orientation:portrait) {
+    #scene { bottom:calc(var(--bar-h) - 84px); }
+    #bar { min-height:34vh; padding-top:52px; background:linear-gradient(rgba(27,34,58,0), rgba(27,34,58,.9) 62px, #1B223A 84px); }
+  }
+  body.cover #scene { bottom:0; }
   @media (prefers-reduced-motion:reduce) { #next.ready, #play, #blob { animation:none; } }
 </style>
 </head>
@@ -583,14 +610,14 @@ function buildStage() {
 
   // ---- drawing ----
   const snow = []; for (let i = 0; i < 150; i++) snow.push({ x: Math.random(), y: Math.random(), z: 0.35 + Math.random() * 0.9, p: Math.random() * 6 });
-  let vw = 1, vh = 1, dpr = 1;
+  let vw = 1, vh = 1, dpr = 1, cap = 0;   // cap: how much of the picture the subtitles cover, in screen pixels
   function layout() {
-    vw = scene.clientWidth || 1; vh = scene.clientHeight || 1; dpr = Math.min(window.devicePixelRatio || 1, 2);
+    vw = scene.clientWidth || 1; vh = scene.clientHeight || 1; cap = document.body.classList.contains('cover') ? 0 : innerWidth > innerHeight ? $('text').offsetHeight + 18 : 50; dpr = Math.min(window.devicePixelRatio || 1, 2);
     const W = Math.round(vw * dpr), H = Math.round(vh * dpr); if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
   }
   function view() {     // the camera never shows past the edge of the painting
-    const cover = Math.max(vw / WORLD.w, vh / WORLD.h), z = Math.max(cover, Math.min(vw / cam.w, th.mode === 'ride' || th.mode === 'free' ? vh / 1130 : 9), 0.0001), hw = vw / z / 2, hh = vh / z / 2;
-    return { z: z, x: Math.max(hw, Math.min(WORLD.w - hw, cam.x)), y: Math.max(hh, Math.min(WORLD.h - hh, Math.max(cam.y, 1345 - hh))) };   // the tiger's feet stay in the picture on short screens
+    const cover = Math.max(vw / WORLD.w, vh / WORLD.h), z = Math.max(cover, Math.min(vw / cam.w, th.mode === 'ride' || th.mode === 'free' ? vh / 1130 : vh / 960), 0.0001), hw = vw / z / 2, hh = vh / z / 2;
+    return { z: z, x: Math.max(hw, Math.min(WORLD.w - hw, cam.x)), y: Math.max(hh, Math.min(WORLD.h - hh, Math.max(cam.y, 1345 + cap / z - hh))) };   // the tiger's feet stay in the picture on short screens
   }
   let V = { z: 1, x: 1360, y: 765 };
   function toWorld(px, py) { return { x: (px - vw / 2) / V.z + V.x, y: (py - vh / 2) / V.z + V.y }; }
@@ -829,8 +856,15 @@ async function teach(key) {
   const w = WORDS[key]; unlight(); document.querySelectorAll('[data-w="' + key + '"]').forEach(function (e) { e.classList.add('now'); });
   if (phase === 'line') stage.tag(w.ko, w.at); return utter(wordUrl(w.ko), [{ text: w.ko, lang: 'ko', dwell: 900 }], 1);
 }
+// The controls fade a few seconds into a page and come back when the reading ends, or on any tap.
+let reading = 0, quietTimer = 0;
+function wake() { clearTimeout(quietTimer); document.body.classList.remove('quiet'); if (reading) quietTimer = setTimeout(function () { if (reading && phase === 'line') document.body.classList.add('quiet'); }, 2600); }
 async function sayItem(item) {
-  stopAll(); const token = speakToken, one = level === 1;
+  stopAll(); const token = speakToken; reading = token; wake();
+  try { await readItem(item, token); } finally { if (reading === token) { reading = 0; wake(); } }
+}
+async function readItem(item, token) {
+  const one = level === 1;
   let ok = await utter(lineUrl(item), lineSegs(one ? item.en : item.ko, one ? 'en' : 'ko', item.voice), 1, one ? 0 : item.ko.length);
   if (one) for (const p of item.words) { if (!ok || token !== speakToken) return; await pause(350); if (token !== speakToken) return; ok = await teach(p[0]); }
   if (ok && token === speakToken && current === item && phase === 'line') nextBtn.classList.add('ready');
@@ -875,6 +909,7 @@ function openEnd() {
 }
 function setLevel(n) { level = n; try { localStorage.setItem('gotgam-level', String(n)); } catch (e) {} paintLevel(); if (phase !== 'line') return; renderText(current); sayItem(current); }
 
+document.addEventListener('pointerdown', wake, true); document.addEventListener('keydown', wake, true);
 $('play').addEventListener('click', start);
 $('replay').addEventListener('click', function () { stopAll(); start(); });
 nextBtn.addEventListener('click', function () { advance(false); }); backBtn.addEventListener('click', goBack); $('endback').addEventListener('click', goBack);
