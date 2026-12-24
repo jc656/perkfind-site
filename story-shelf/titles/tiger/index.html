@@ -1,0 +1,967 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex, nofollow">
+<title>호랑이와 곶감</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+  :root { --bar-h:150px; --night:#2E3A5C; --orange:#E8833A; --cream:#F4EAD5; --straw:#E5B94E; --brick:#B5483A; --pine:#3F6B4F; --ink:#3A2A22; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; overflow:hidden; background:var(--night); touch-action:manipulation; color:var(--ink);
+    -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent;
+    font-family:'Jua','Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',system-ui,sans-serif; }
+  button { font:inherit; color:inherit; border:0; padding:0; cursor:pointer; }
+  button:focus-visible { outline:4px solid var(--straw); outline-offset:3px; }
+  .hidden { display:none !important; }
+  #scene { position:fixed; left:0; right:0; top:0; bottom:calc(var(--bar-h) - 22px); overflow:hidden; }
+  #stage { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  .round { border-radius:50%; display:grid; place-items:center; background:var(--cream); box-shadow:0 4px 0 rgba(58,42,34,.32); transition:transform .12s; }
+  .round:active { transform:translateY(3px) scale(.96); }
+  .round svg { width:54%; height:54%; }
+
+  /* things that live in the painted world; the script places them each frame */
+  .world { position:absolute; left:0; top:0; transform-origin:0 0; pointer-events:none; will-change:transform; }
+  #paper { width:640px; height:600px; }
+  #paper .pop { width:100%; height:100%; transform:scale(0); transform-origin:78% 118%; transition:transform .45s cubic-bezier(.3,1.5,.5,1); }
+  #paper.on .pop { transform:scale(1); }
+  #paper .frame { position:absolute; inset:0; border-radius:26px; background:#6B4428; box-shadow:0 14px 34px rgba(20,24,44,.45), inset 0 0 0 5px #4A2D1C, inset 0 0 0 15px #8A5A36; }
+  #paper .tail { position:absolute; left:62%; bottom:-74px; width:120px; height:84px; }
+  #paper .glass { position:absolute; inset:30px; overflow:hidden; border-radius:8px; background:radial-gradient(ellipse at 50% 58%, #FFEDB8 0%, #FFD88A 48%, #F0AE55 100%); }
+  #paper .glass img { position:absolute; display:block; transform-origin:50% 100%; }
+  #paper .lattice { position:absolute; inset:30px; border-radius:8px;
+    background:
+      repeating-linear-gradient(90deg, rgba(92,56,32,.62) 0 7px, transparent 7px 25%) -3px 0,
+      repeating-linear-gradient(0deg, rgba(92,56,32,.62) 0 7px, transparent 7px 25%) 0 3px;
+    box-shadow:inset 0 0 0 7px #5C3820, inset 0 0 50px rgba(150,80,20,.35); }
+  .kid { left:4%; bottom:-6%; height:74%; } .kid.still { height:88%; bottom:-20%; left:8%; }
+  .mom { right:0; bottom:-4%; height:98%; } .mom.show { height:76%; right:-19%; bottom:-3%; }
+  #paper[data-mood=cry] .kid { animation:sob .5s ease-in-out infinite alternate; }
+  #paper[data-mood=loud] .kid { animation:sob .2s ease-in-out infinite alternate; }
+  #paper[data-mood=loud] .frame, #paper[data-mood=loud] .lattice, #paper[data-mood=loud] .glass { animation:rattle .11s linear infinite alternate; }
+  #paper[data-mood=scold] .mom { animation:nod .55s ease-in-out infinite alternate; }
+  #paper[data-mood=scold] .kid { animation:sob .5s ease-in-out infinite alternate; }
+  #paper[data-mood=show] .mom { animation:offer 1.1s ease-in-out infinite alternate; }
+  @keyframes sob { from { transform:rotate(-4deg) scaleY(.97); } to { transform:rotate(4deg) scaleY(1.03); } }
+  @keyframes nod { from { transform:rotate(1deg); } to { transform:rotate(-6deg); } }
+  @keyframes offer { from { transform:translateY(6px); } to { transform:translateY(-10px) rotate(-1.5deg); } }
+  @keyframes rattle { from { transform:translate(-2px,1px); } to { transform:translate(2px,-1px); } }
+  #think { width:470px; height:350px; }
+  #think svg { width:100%; height:100%; transform:scale(0); transform-origin:16% 100%; transition:transform .5s cubic-bezier(.3,1.5,.5,1); filter:drop-shadow(0 6px 8px rgba(20,24,44,.3)); }
+  #think.on svg { transform:scale(1); } #think.sure #ask { display:none; }
+  #cowthink { width:470px; height:350px; } #cowthink svg { width:100%; height:100%; } #cowthink svg, #cowthink img { transform:scale(0); transform-origin:16% 100%; transition:transform .5s cubic-bezier(.3,1.5,.5,1); } #cowthink.on svg, #cowthink.on img { transform:scale(1); }
+  #cowthink.flip g { transform:translate(470px,0) scaleX(-1); }
+  #cowthink img { position:absolute; left:135px; top:80px; width:210px; transform-origin:-20% 180%; }
+  #snack > div { width:300px; padding:14px 14px 16px; border-radius:26px; background:var(--cream); text-align:center; box-shadow:0 0 0 6px var(--orange), 0 14px 28px rgba(20,24,44,.45); transform:scale(0); transition:transform .5s cubic-bezier(.3,1.5,.5,1); } #snack.on > div { transform:scale(1) rotate(-3deg); }
+  #snack img { height:230px; } #snack b { display:block; font-weight:400; font-size:62px; line-height:1.1; } #snack i { display:block; font:500 25px/1.25 Georgia,'Noto Sans KR',serif; color:#6A5546; }
+  #paper[data-mood=eat] .lattice { background:none; } #paper[data-mood=eat] .tail { display:none; } #paper[data-mood=eat] .kid { left:4%; height:90%; bottom:-3%; animation:sob 1.1s ease-in-out infinite alternate; } #paper[data-mood=eat] .mom { right:6%; top:-5%; bottom:auto; height:92%; transform-origin:50% 0; animation:offer 1.8s ease-in-out infinite alternate; }
+  #blob { transform-origin:200px 160px; animation:wobble 1.5s ease-in-out infinite alternate; }
+  @keyframes wobble { from { transform:rotate(-5deg) scale(1,.95); } to { transform:rotate(5deg) scale(.96,1.06); } }
+  .sound { position:absolute; left:0; top:0; font-size:120px; line-height:1; white-space:nowrap; color:var(--straw);
+    -webkit-text-stroke:16px var(--ink); paint-order:stroke fill; transform-origin:0 0; pointer-events:none; }
+  .sound span { display:block; transform:translate(-50%,-50%); }
+  .sound.red { color:#FFF6E2; -webkit-text-stroke-color:var(--brick); }
+
+  #levels { position:fixed; right:max(12px,env(safe-area-inset-right)); top:max(12px,env(safe-area-inset-top)); z-index:30; display:flex; gap:8px; }
+  #levels button, #music { width:52px; height:52px; font-size:24px; }
+  #levels button { background:rgba(244,234,213,.8); }
+  #levels button.on { background:var(--orange); color:#fff; }
+  #music { position:fixed; left:max(12px,env(safe-area-inset-left)); top:max(12px,env(safe-area-inset-top)); z-index:30; }
+  #music.off { opacity:.6; } #music.off::after { content:''; position:absolute; width:34px; height:5px; border-radius:3px; background:var(--brick); transform:rotate(-45deg); }
+
+  /* the page of the book */
+  #bar { position:fixed; left:0; right:0; bottom:0; z-index:20; min-height:138px; display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:10px 20px;
+    padding:18px max(18px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));
+    background:var(--cream); border-radius:22px 22px 0 0; box-shadow:0 -6px 18px rgba(20,24,44,.28); }
+  #left { display:flex; gap:14px; align-items:center; }
+  #repeat, #back { width:58px; height:58px; background:#fff; } #back { width:80px; height:80px; color:var(--orange); box-shadow:0 0 0 4px var(--orange) inset, 0 4px 0 rgba(58,42,34,.32); }
+  #back:disabled { opacity:.3; }
+  #next { width:80px; height:80px; background:var(--orange); color:#fff; } #next:disabled { opacity:.45; }
+  #next.ready { animation:beckon 1.5s ease-in-out infinite; }
+  @keyframes beckon { 0%,60%,100% { transform:none; } 75% { transform:translateX(7px); } }
+  #text { text-align:center; text-wrap:balance; word-break:keep-all; }
+  .ko { font-size:clamp(25px,min(4.1vw,5.4vh),46px); line-height:1.32; }
+  .en { margin-top:6px; font:500 clamp(16px,min(2.1vw,3vh),23px)/1.4 Georgia,'Times New Roman',serif; color:#6A5546; }
+  .mix { font-size:clamp(22px,min(3.2vw,4.6vh),36px); line-height:1.5; }
+  .w { border-radius:8px; transition:background .12s; } .w.now, .chip.now { background:#FFD27A; box-shadow:0 0 0 4px #FFD27A; }
+  .chip { background:#FBE3A6; border-radius:12px; padding:0 .32em; border-bottom:4px solid var(--straw); line-height:1.25; }
+  .k { color:var(--brick); }
+  #dots { grid-column:1/-1; display:flex; justify-content:center; gap:8px; height:8px; }
+  #dots i { width:8px; height:8px; border-radius:50%; background:#D9C7A6; } #dots i.on { background:var(--orange); }
+  #tip { position:fixed; z-index:40; transform:translate(-50%,-100%); background:var(--ink); color:#fff; padding:8px 16px; border-radius:12px; font-size:24px; pointer-events:none; }
+  #note { position:fixed; z-index:45; top:76px; left:50%; transform:translateX(-50%); width:max-content; max-width:86vw; background:var(--cream); padding:10px 16px; border-radius:12px; font:16px/1.4 system-ui,sans-serif; }
+
+  .hl { color:var(--brick); border-bottom:4px solid var(--straw); padding:0 .05em; cursor:pointer; } .hl.now { background:#FFD27A; box-shadow:0 0 0 4px #FFD27A; border-radius:6px; }
+  #words { display:flex; justify-content:center; gap:14px; margin-top:10px; flex-wrap:wrap; }
+  .wcard { display:flex; align-items:center; gap:12px; background:#fff; border-radius:16px; padding:6px 18px 6px 6px; box-shadow:0 4px 0 rgba(58,42,34,.2); transition:transform .15s, box-shadow .15s; text-align:left; }
+  .wcard .pic { width:78px; height:60px; border-radius:11px; object-fit:cover; display:grid; place-items:center; background:#33294A; color:#FFD27A; font-size:40px; }
+  .wcard b { display:block; font-weight:400; font-size:34px; line-height:1.1; color:var(--ink); } .wcard i { display:block; font:500 16px Georgia,serif; color:#6A5546; }
+  .wcard.now { transform:translateY(-4px) scale(1.05); box-shadow:0 0 0 5px var(--straw), 0 8px 10px rgba(58,42,34,.25); }
+  .tag span { display:block; transform:translate(-50%,-100%); background:var(--cream); color:var(--ink); font-size:40px; line-height:1; padding:11px 20px 12px; border-radius:14px; box-shadow:0 0 0 4px var(--orange), 0 8px 16px rgba(20,24,44,.4); white-space:nowrap; }
+  .tag span::after { content:''; position:absolute; left:50%; bottom:-15px; margin-left:-12px; border:12px solid transparent; border-top-color:var(--orange); border-bottom:0; }
+  .tag.cap span::after { display:none; }
+  #fade { position:absolute; inset:0; background:#1c2440; opacity:0; pointer-events:none; }
+
+  #end { position:fixed; inset:0; z-index:40; display:grid; grid-template-rows:auto 1fr; justify-items:center; gap:2vh; padding:max(2.4vh,env(safe-area-inset-top)) max(3vw,env(safe-area-inset-right)) max(2.6vh,env(safe-area-inset-bottom)) max(3vw,env(safe-area-inset-left)); background:rgba(28,36,64,.9); }
+  #endtop { display:flex; align-items:center; gap:28px; }
+  #end .big { font-size:clamp(44px,10vh,92px); line-height:1.1; color:var(--cream); }
+  #replay, #endback { width:clamp(52px,9vh,80px); height:clamp(52px,9vh,80px); background:var(--orange); color:#fff; } #endback { background:#fff; color:var(--orange); }
+  #wall { width:100%; max-width:1200px; min-height:0; display:grid; grid-template-columns:repeat(5,1fr); grid-template-rows:repeat(4,minmax(0,1fr)); gap:1.4vh 14px; }
+  .tile { min-width:0; min-height:0; display:flex; flex-direction:column; align-items:center; background:var(--cream); border-radius:16px; padding:7px 7px 5px; overflow:hidden; transition:transform .15s; }
+  .tile img { flex:1; min-height:0; width:100%; object-fit:cover; border-radius:10px; }
+  .tile b { font-weight:400; font-size:clamp(19px,min(3.3vh,4.6vw),32px); line-height:1.25; color:var(--ink); white-space:nowrap; } .tile i { font:500 clamp(12px,1.8vh,16px)/1.2 Georgia,serif; color:#6A5546; white-space:nowrap; }
+  .tile.now, .tile:active { transform:scale(1.05); box-shadow:0 0 0 5px var(--straw); }
+  #start { position:fixed; inset:0; z-index:50; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:3vh; padding:0 20px max(7vh,env(safe-area-inset-bottom)); }
+  #start h1 { position:absolute; left:0; right:0; top:9vh; margin:0; text-align:center; font-weight:400; font-size:clamp(50px,min(13vw,19vh),140px); line-height:1.05; color:var(--cream); -webkit-text-stroke:14px var(--ink); paint-order:stroke fill; word-break:keep-all; }
+  #play { width:clamp(100px,19vh,150px); height:clamp(100px,19vh,150px); background:var(--orange); color:#fff; animation:breathe 1.8s ease-in-out infinite; }
+  @keyframes breathe { 50% { transform:scale(1.07); } }
+  body.cover #bar, body.cover #levels { display:none; } body.cover #scene { bottom:0; }
+  #testout { display:none; }
+
+  @media (orientation:portrait) {
+    #bar { min-height:44vh; grid-template-columns:auto auto; grid-template-rows:auto 1fr auto; justify-content:space-between; padding-top:20px; }
+    #dots { grid-row:1; } #text { grid-column:1/-1; grid-row:2; } #left { grid-row:3; align-self:end; align-items:center; } #next { grid-row:3; justify-self:end; }
+    .ko { font-size:clamp(28px,7.6vw,50px); } .en { font-size:clamp(18px,4.6vw,28px); } .mix { font-size:clamp(25px,6.4vw,42px); }
+    #wall { grid-template-columns:repeat(4,1fr); grid-template-rows:repeat(5,minmax(0,1fr)); gap:1.2vh 8px; } .tile { padding:5px 4px 4px; } .tile b { font-size:clamp(16px,4.5vw,32px); } .tile i { font-size:clamp(10px,2.7vw,16px); }
+    #words { gap:10px; margin-top:16px; } .wcard b { font-size:30px; }
+  }
+  @media (max-height:480px) and (orientation:landscape) {
+    #bar { min-height:92px; padding-top:10px; padding-bottom:8px; gap:4px 14px; } #next { width:62px; height:62px; } #repeat { width:48px; height:48px; } #back { width:62px; height:62px; }
+    #levels button, #music { width:44px; height:44px; font-size:20px; } .ko { font-size:23px; } .en { font-size:15px; margin-top:1px; } .mix { font-size:20px; line-height:1.4; }
+    #words { margin-top:4px; } .wcard { padding:3px 12px 3px 3px; } .wcard .pic { width:48px; height:36px; font-size:26px; } .wcard b { font-size:21px; display:inline; } .wcard i { font-size:13px; display:inline; margin-left:8px; } .tile { display:grid; grid-template-columns:42% 1fr; grid-template-rows:1fr 1fr; column-gap:6px; padding:5px; } .tile img { grid-row:1/3; height:100%; min-height:0; } .tile b { align-self:end; font-size:17px; } .tile i { align-self:start; white-space:normal; font-size:12px; }
+  }
+
+  /* Subtitles over the picture, like a video player (Dec 23, 2026). The controls fade while a page is being read. */
+  #bar { background:linear-gradient(rgba(16,20,38,0), rgba(16,20,38,.62) 45%, rgba(16,20,38,.86)); border-radius:0; box-shadow:none; pointer-events:none; }
+  #bar button, #bar [data-w] { pointer-events:auto; }
+  .ko, .mix { color:#fff; text-shadow:0 2px 3px rgba(0,0,0,.75), 0 0 10px rgba(0,0,0,.45); } .en { color:#F4EAD5; text-shadow:0 1px 3px rgba(0,0,0,.8); }
+  .hl { color:#FFD27A; } .k { color:#FFD27A; } .chip, .chip .k { color:var(--ink); text-shadow:none; }
+  .w.now, .chip.now, .hl.now { color:var(--ink); text-shadow:none; }
+  #dots i { background:rgba(244,234,213,.38); }
+  #music, #levels, #left, #next, #dots { transition:opacity .35s; }
+  @media (orientation:landscape) {
+    #scene { bottom:0; }
+    #bar { min-height:0; align-items:end; padding-top:34px; padding-bottom:max(18px,env(safe-area-inset-bottom)); }
+    #dots { position:absolute; left:0; right:0; bottom:5px; height:6px; } #dots i { width:6px; height:6px; }
+    #back, #next { width:72px; height:72px; } #repeat { width:54px; height:54px; }
+    #words { position:fixed; left:0; right:0; top:max(10px,env(safe-area-inset-top)); margin:0 auto; width:max-content; max-width:calc(100vw - 420px); flex-wrap:nowrap; }
+    body.quiet #music, body.quiet #levels, body.quiet #left, body.quiet #next, body.quiet #dots { opacity:0; }
+    body.quiet #music, body.quiet #levels, body.quiet #bar button:not([data-w]) { pointer-events:none; }
+  }
+  @media (max-height:480px) and (orientation:landscape) {
+    #bar { padding-top:22px; padding-bottom:max(14px,env(safe-area-inset-bottom)); } #back, #next { width:54px; height:54px; } #repeat { width:42px; height:42px; } #left { gap:8px; }
+    #levels button, #music { width:40px; height:40px; font-size:18px; } #words { max-width:calc(100vw - 330px); gap:8px; }
+  }
+  @media (orientation:portrait) {
+    #scene { bottom:calc(var(--bar-h) - 84px); }
+    #bar { min-height:34vh; padding-top:52px; background:linear-gradient(rgba(27,34,58,0), rgba(27,34,58,.9) 62px, #1B223A 84px); }
+  }
+  body.cover #scene { bottom:0; }
+  #home { position:fixed; left:max(12px,env(safe-area-inset-left)); top:max(12px,env(safe-area-inset-top)); z-index:55; width:52px; height:52px; color:var(--ink); transition:opacity .35s; } body.onshelf #music { left:calc(max(12px,env(safe-area-inset-left)) + 62px); }
+  @media (max-height:480px) and (orientation:landscape) { #home { width:40px; height:40px; } body.onshelf #music { left:calc(max(12px,env(safe-area-inset-left)) + 50px); } }
+  @media (orientation:landscape) { body.quiet #home { opacity:0; pointer-events:none; } }
+  @media (prefers-reduced-motion:reduce) { #next.ready, #play, #blob { animation:none; } }
+</style>
+</head>
+<body class="cover">
+<div id="scene">
+  <canvas id="stage"></canvas>
+  <div id="paper" class="world"><div class="pop">
+    <svg class="tail" viewBox="0 0 120 84"><path d="M8 0 H92 Q94 44 116 82 Q46 60 8 0Z" fill="#6B4428"/></svg>
+    <div class="frame"></div>
+    <div class="glass"><img class="kid" id="kid" alt=""><img class="mom hidden" id="mom" alt=""></div>
+    <div class="lattice"></div>
+  </div></div>
+  <div id="think" class="world"><svg viewBox="0 0 470 350">
+    <g fill="#FFFDF4"><circle cx="66" cy="330" r="13"/><circle cx="98" cy="294" r="22"/>
+      <path d="M96 236 C34 236 26 158 82 146 C72 78 152 46 196 78 C228 20 326 24 342 80 C410 66 452 132 414 178 C440 232 376 270 330 244 C300 290 214 288 190 254 C158 278 112 266 96 236Z"/></g>
+    <g id="blob"><path d="M126 176 C104 150 122 118 150 120 C152 88 194 76 212 98 C240 78 278 100 272 132 C302 144 300 186 272 194 C268 226 226 236 206 216 C182 238 142 226 144 198 C134 196 128 186 126 176Z" fill="#33294A"/>
+      <ellipse cx="176" cy="150" rx="17" ry="19" fill="#FFD27A"/><ellipse cx="226" cy="150" rx="17" ry="19" fill="#FFD27A"/><circle cx="180" cy="154" r="7" fill="#33294A"/><circle cx="222" cy="154" r="7" fill="#33294A"/>
+      <path d="M170 190 q10 -12 20 0 q10 12 20 0 q10 -12 20 0" fill="none" stroke="#FFD27A" stroke-width="6" stroke-linecap="round"/></g>
+    <g id="ask"><path d="M326 126 q2 -32 34 -30 q32 4 28 34 q-4 20 -26 28 q-6 4 -6 18" fill="none" stroke="#E8833A" stroke-width="16" stroke-linecap="round"/><circle cx="356" cy="204" r="11" fill="#E8833A"/></g>
+  </svg></div>
+  <div id="cowthink" class="world"><svg viewBox="0 0 470 350"><g fill="#FFFDF4"><circle cx="66" cy="330" r="13"/><circle cx="98" cy="294" r="22"/><path d="M96 236 C34 236 26 158 82 146 C72 78 152 46 196 78 C228 20 326 24 342 80 C410 66 452 132 414 178 C440 232 376 270 330 244 C300 290 214 288 190 254 C158 278 112 266 96 236Z"/></g></svg><img id="cowpic" alt=""></div>
+  <div id="snack" class="world"><div><img id="snackpic" alt=""><b></b><i></i></div></div>
+  <div id="sounds"></div><div id="fade"></div>
+</div>
+
+<a id="home" class="round hidden" href="../../index.html" aria-label="back to the shelf"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M4 11.5L12 5l8 6.500M6.500 10v9h11v-9"/></svg></a>
+<button id="music" class="round" aria-label="music and sound effects"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M9 18.2A3 3 0 1 1 7 15.4V5l12-2v12.2a3 3 0 1 1-2-2.8V7.4L9 8.7z"/></svg></button>
+<div id="levels" aria-label="language level">
+  <button class="round" data-level="1">1</button><button class="round" data-level="2">2</button><button class="round" data-level="3">3</button>
+</div>
+<div id="note" class="hidden"></div>
+
+<div id="end" class="hidden"><div id="endtop"><button id="endback" class="round" aria-label="back to the last page"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M17 4L5 12l12 8z"/></svg></button><div class="big" id="endbig"></div>
+  <button id="replay" class="round" aria-label="read again"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M19 12a7 7 0 1 1-2.2-5.1M19 4v4h-4"/></svg></button></div><div id="wall"></div></div>
+
+<div id="bar">
+  <div id="dots"></div>
+  <div id="left"><button id="back" class="round" aria-label="previous line"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M17 4L5 12l12 8z"/></svg></button>
+  <button id="repeat" class="round" aria-label="say it again"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 9v6h4l5 5V4L7 9H3z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12"/></svg></button></div>
+  <div id="text"></div>
+  <button id="next" class="round" aria-label="next line" disabled><svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 4l12 8-12 8z"/></svg></button>
+</div>
+<div id="start"><h1>호랑이와 곶감</h1><button id="play" class="round" aria-label="start"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M8 4l12 8-12 8z"/></svg></button></div>
+<pre id="testout"></pre>
+
+<script src="art.js"></script>
+<script src="voice.js"></script>
+<script>
+// ===== STORY TEXT: EDIT HERE =====
+// The original story in 14 pages, in order, plus a last page that shows what a gotgam is. Each page has:
+//   ko    = the Korean line (levels 2 and 3)
+//   en    = the English line (level 2 under the Korean, level 1 as the story). *Stars* around a word show it in italics.
+//   words = level 1: the Korean words taught on this page. The first name points to the list WORDS below,
+//           the second is the English word in "en" that lights up with it.
+//   voice = who says the parts in quotation marks (mother, tiger or thief). The rest is the narrator.
+// Do not change "id" or "cue". They connect the page to its animation and to its recording file.
+const STORY = {
+  pages: [
+    { id: 'p1', cue: 'comeDown', words: [['night', 'night'], ['tiger', 'tiger'], ['mountain', 'mountain']],
+      ko: '어느 춥고 어두운 겨울밤, 배고픈 호랑이가 먹이를 찾아 산에서 내려왔어요.',
+      en: 'One cold and dark winter night, a hungry tiger came down from the mountain to look for food.' },
+    { id: 'p2', cue: 'lookAround', words: [['house', 'house'], ['light', 'light']],
+      ko: '두리번두리번 먹이를 찾던 호랑이는 불 켜진 집 앞에 멈춰 섰어요.',
+      en: 'Looking all around for food, the tiger stopped in front of a house with a light on.' },
+    { id: 'p3', cue: 'cry', words: [['baby', 'baby']],
+      ko: '으앙 으앙! 그 집 안에서 아기가 울고 있었어요.',
+      en: 'Waah, waah! Inside that house, a baby was crying.' },
+    { id: 'p4', cue: 'scold', voice: 'mother', words: [['hush', 'Shh!'], ['mother', 'Mother']],
+      ko: '"뚝! 계속 울면 호랑이가 온다!" 엄마가 말했어요. 그래도 아기는 더 크게 울었어요.',
+      en: '"Shh! If you keep crying, the tiger will come!" said Mother. But the baby cried even louder.' },
+    { id: 'p5', cue: 'gotgam', voice: 'mother', words: [['gotgam', 'gotgam']],
+      ko: '"자, 곶감이다!" 엄마가 말했어요. 그러자 아기가 뚝 그쳤어요.',
+      en: '"Look, a *gotgam*!" said Mother. Then the baby stopped, just like that.' },
+    { id: 'p6', cue: 'wonder', voice: 'tiger', words: [['shocked', 'shocked'], ['gotgam', 'Gotgam']],
+      ko: '호랑이는 깜짝 놀랐어요. "곶감? 곶감이 뭐지? 나보다 더 무서운 건가?"',
+      en: 'The tiger was shocked. "*Gotgam*? What is a *gotgam*? Is it scarier than me?"' },
+    { id: 'p7', cue: 'thiefIn', words: [['thief', 'thief'], ['cow', 'cow']],
+      ko: '그때 도둑 하나가 소를 훔치러 외양간에 살금살금 들어갔어요.',
+      en: 'Just then, a thief tiptoed into the barn to steal a cow.' },
+    { id: 'p8', cue: 'tigerIn', words: [['tiger', 'tiger'], ['dark', 'dark']],
+      ko: '배고픈 호랑이도 먹을 것을 찾아 외양간에 몰래 들어갔어요. 너무 어두워서 아무것도 보이지 않았어요.',
+      en: 'The hungry tiger also sneaked into the barn, looking for food. It was too dark to see anything.' },
+    { id: 'p9', cue: 'hopOn', voice: 'thief', words: [['cow', 'cow'], ['back', 'back']],
+      ko: '어두워서 도둑은 호랑이를 소로 착각했어요. "살찐 소네!" 하며 호랑이 등에 폴짝 올라탔어요.',
+      en: 'In the dark, the thief mistook the tiger for a cow. "What a fat cow!" he said, and hopped onto the tiger\'s back.' },
+    { id: 'p10', cue: 'mustBe', voice: 'tiger', words: [['shocked', 'shocked'], ['gotgam', 'gotgam']],
+      ko: '등에 뭔가 올라타자 호랑이는 깜짝 놀랐어요. \'으악, 이게 바로 곶감이구나!\'',
+      en: 'When something jumped onto his back, the tiger was shocked. "Oh no, this must be the *gotgam*!"' },
+    { id: 'p11', cue: 'runRun', words: [['run', 'Dadadada!'], ['ran', 'ran and ran']],
+      ko: '다다다다! 호랑이는 곶감에게서 도망치려고 달리고 또 달렸어요.',
+      en: 'Dadadada! To get away from the *gotgam*, the tiger ran and ran.' },
+    { id: 'p12', cue: 'sunUp', voice: 'thief', words: [['sun', 'sun'], ['shocked', 'shocked']],
+      ko: '해가 뜨자 도둑은 깜짝 놀랐어요. "소가 아니라 호랑이잖아!"',
+      en: 'When the sun came up, the thief was shocked. "It\'s not a cow. It\'s a tiger!"' },
+    { id: 'p13', cue: 'branch', words: [['thief', 'thief'], ['tree', 'tree']],
+      ko: '도둑은 나뭇가지를 꽉 붙잡았어요. 호랑이는 쏜살같이 달아났어요.',
+      en: 'The thief grabbed a tree branch and held on tight. The tiger raced away like an arrow.' },
+    { id: 'p14', cue: 'forever', words: [['scared', 'afraid'], ['hush', 'Shh!']],
+      ko: '그때부터 호랑이는 곶감이 세상에서 제일 무서워요. 뚝!',
+      en: 'From that day on, the tiger has been more afraid of the *gotgam* than of anything in the world. Shh!' },
+    // Page 15 is an addition, not part of the original 14 pages. The Korean is a DRAFT. Delete this page to end on page 14.
+    { id: 'p15', cue: 'sweet', words: [['gotgam', 'gotgam'], ['tasty', 'tasty']],
+      ko: '곶감은 말린 감이에요. 아주 달고 맛있어요!',
+      en: 'A *gotgam* is a dried persimmon. It is very sweet and tasty!' }
+  ],
+  end: '끝!'
+};
+// The words taught at level 1, and shown together after the last page.
+//   pic = the picture on the card. at = the thing in the scene that gets the label.
+// The little card on page 5 that tells the reader, but not the tiger, what a gotgam is. DRAFT Korean.
+const SNACK = { ko: '곶감', koNote: '달콤한 간식', en: 'dried persimmon, a sweet snack' };
+const WORDS = {
+  tiger:    { ko: '호랑이',    en: 'tiger',    pic: 'w_tiger',  at: 'tiger' },
+  night:    { ko: '밤',        en: 'night',    pic: 'w_night',  at: 'moon' },
+  mountain: { ko: '산',        en: 'mountain', pic: 'w_san',    at: 'mountain' },
+  house:    { ko: '집',        en: 'house',    pic: 'w_house',  at: 'house' },
+  light:    { ko: '불',        en: 'light',    pic: 'w_light',  at: 'house' },
+  baby:     { ko: '아기',      en: 'baby',     pic: 'w_baby',   at: 'baby' },
+  hush:     { ko: '뚝!',       en: 'stop crying!', pic: 'w_hush', at: '' },
+  mother:   { ko: '엄마',      en: 'mother',   pic: 'w_mom',    at: 'mother' },
+  gotgam:   { ko: '곶감',      en: 'dried persimmon', pic: 'w_gotgam', at: 'gotgam' },
+  shocked:  { ko: '놀랐어요',  en: 'was shocked', pic: 'w_shock', at: '' },
+  thief:    { ko: '도둑',      en: 'thief',    pic: 'w_thief',  at: 'thief' },
+  cow:      { ko: '소',        en: 'cow',      pic: 'w_cow',    at: 'cow' },
+  dark:     { ko: '어두워요',  en: 'it is dark', pic: 'w_dark', at: '' },
+  back:     { ko: '등',        en: 'back',     pic: 'w_back',   at: 'back' },
+  run:      { ko: '다다다다!', en: 'running sound', pic: 'w_run', at: '' },
+  ran:      { ko: '달렸어요',  en: 'ran',      pic: 'w_ran',    at: '' },
+  sun:      { ko: '해',        en: 'sun',      pic: 'w_sun',    at: 'sun' },
+  tree:     { ko: '나무',      en: 'tree',     pic: 'w_tree',   at: 'tree' },
+  scared:   { ko: '무서워요',  en: 'scared',   pic: 'w_scared', at: 'tiger' },
+  tasty:    { ko: '맛있어요',  en: 'tasty',    pic: 'w_tasty',  at: '' }
+};
+// Voice settings. rate: 1 is normal speed. pitch: 1 is normal, higher is a lighter voice.
+const VOICE = { rate: 0.85, pitch: { narrator: 1.0, mother: 1.25, tiger: 0.75, thief: 1.12 } };
+// ===== END OF STORY TEXT =====
+
+const $ = function (id) { return document.getElementById(id); };
+const params = new URLSearchParams(location.search);
+const errors = [];
+window.addEventListener('error', function (e) { errors.push('ERR ' + e.message); });
+window.addEventListener('unhandledrejection', function (e) { errors.push('REJ ' + (e.reason && e.reason.message || e.reason)); });
+$('kid').src = ART.s_babyc.src; $('cowpic').src = ART.cow.src; $('snackpic').src = ART.gotgam.src;
+
+/* ------------------------------------------------------------------ */
+/* Sound effects and music, all made in code (no files)                */
+/* ------------------------------------------------------------------ */
+const sound = (function () {
+  let ac = null, master, musicBus, fxBus, noiseBuf, on = true, timer = 0, nextT = 0, beat = 0; const strings = {};
+  try { on = localStorage.getItem('gotgam-sound') !== 'off'; } catch (e) {}
+  function noise(dur, freq, q, vol, type, when, sweep) {
+    if (!ac) return; const t = ac.currentTime + (when || 0), s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = noiseBuf; s.loop = true; f.type = type || 'bandpass'; f.frequency.setValueAtTime(freq, t); if (sweep) f.frequency.exponentialRampToValueAtTime(sweep, t + dur); f.Q.value = q;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(0.02, dur / 4)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f); f.connect(g); g.connect(fxBus); s.start(t, Math.random()); s.stop(t + dur + 0.05);
+  }
+  function tone(f0, f1, dur, vol, type, when) {
+    if (!ac) return; const t = ac.currentTime + (when || 0), o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(fxBus); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function string(freq) {              // a plucked silk string (Karplus-Strong), in the spirit of a gayageum
+    if (strings[freq]) return strings[freq];
+    const sr = ac.sampleRate, n = Math.floor(sr * 2.2), b = ac.createBuffer(1, n, sr), d = b.getChannelData(0), p = Math.round(sr / freq), ring = new Float32Array(p);
+    for (let i = 0; i < p; i++) ring[i] = (Math.random() * 2 - 1) * (0.4 + 0.6 * Math.sin(Math.PI * i / p));
+    for (let i = 0, k = 0; i < n; i++) { const nx = (k + 1) % p; d[i] = ring[k]; ring[k] = (ring[k] * 0.5 + ring[nx] * 0.5) * 0.9965; k = nx; }
+    return (strings[freq] = b);
+  }
+  // A slow original tune in a five-note scale, three beats to the bar. 0 is a rest.
+  const TUNE = [220,0,261.6, 329.6,0,293.7, 261.6,0,220, 196,0,0, 220,0,293.7, 329.6,392,329.6, 293.7,0,261.6, 220,0,0];
+  const BASS = [110,0,0, 0,0,0, 98,0,0, 0,0,0, 110,0,0, 0,0,0, 73.4,0,0, 110,0,0];
+  function pluck(f, t, v) { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = string(f); g.gain.value = v; s.connect(g); g.connect(musicBus); s.start(t); }
+  function schedule() {
+    if (!ac || ac.state !== 'running') return; if (nextT < ac.currentTime) nextT = ac.currentTime + 0.1;
+    while (nextT < ac.currentTime + 0.8) { const i = beat % TUNE.length; if (TUNE[i]) pluck(TUNE[i], nextT + Math.random() * 0.015, 0.5); if (BASS[i]) pluck(BASS[i], nextT, 0.45); beat++; nextT += 0.56; }
+  }
+  const api = {
+    start: function () {
+      if (ac) { ac.resume(); return; }
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC || params.has('nospeech')) return;
+      try {
+        ac = new AC(); master = ac.createGain(); master.gain.value = on ? 1 : 0; master.connect(ac.destination);
+        musicBus = ac.createGain(); musicBus.gain.value = 0.22; musicBus.connect(master); fxBus = ac.createGain(); fxBus.gain.value = 0.8; fxBus.connect(master);
+        noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        const w = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), l = ac.createOscillator(), lg = ac.createGain();   // wind
+        w.buffer = noiseBuf; w.loop = true; f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = 1.4; g.gain.value = 0.03; l.frequency.value = 0.11; lg.gain.value = 180; l.connect(lg); lg.connect(f.frequency); w.connect(f); f.connect(g); g.connect(master); w.start(); l.start();
+        ac.resume(); timer = setInterval(schedule, 200);
+      } catch (e) { ac = null; }
+    },
+    duck: function (d) { if (ac) musicBus.gain.setTargetAtTime(d ? 0.07 : 0.22, ac.currentTime, 0.25); },
+    toggle: function () { on = !on; try { localStorage.setItem('gotgam-sound', on ? 'on' : 'off'); } catch (e) {} if (ac) master.gain.setTargetAtTime(on ? 1 : 0, ac.currentTime, 0.05); return on; },
+    isOn: function () { return on; },
+    step: function () { noise(0.11, 1500 + Math.random() * 500, 0.8, 0.16); noise(0.07, 3200, 1, 0.07, 'bandpass', 0.05); },
+    boing: function () { tone(190, 620, 0.16, 0.2, 'triangle'); tone(620, 300, 0.2, 0.12, 'triangle', 0.15); },
+    pop: function () { tone(420, 900, 0.09, 0.18); },
+    tok: function () { tone(1250, 780, 0.07, 0.4, 'triangle'); noise(0.04, 2300, 3, 0.25); },          // a woodblock, for the baby stopping
+    chime: function () { [659, 784, 988, 1319].forEach(function (f, i) { tone(f, f, 0.9, 0.08, 'sine', i * 0.09); }); },
+    plop: function () { noise(0.3, 900, 0.7, 0.3, 'lowpass', 0, 200); },
+    rustle: function () { for (let i = 0; i < 4; i++) noise(0.09, 3600 + Math.random() * 1500, 0.9, 0.12, 'bandpass', i * 0.07); },
+    whimper: function () { tone(520, 380, 0.22, 0.1, 'triangle'); tone(480, 330, 0.3, 0.09, 'triangle', 0.24); },
+    tip: function () { tone(880, 990, 0.06, 0.13, 'triangle'); noise(0.06, 2600, 2, 0.05); },
+    moo: function () { tone(150, 185, 0.35, 0.2, 'sawtooth'); tone(185, 120, 0.9, 0.18, 'sawtooth', 0.3); },
+    hush: function () { noise(0.7, 5200, 0.8, 0.12); }
+  };
+  document.addEventListener('visibilitychange', function () { if (ac) { if (document.hidden) ac.suspend(); else ac.resume(); } });
+  return api;
+})();
+
+/* ------------------------------------------------------------------ */
+/* Stage: the painted scene, with the tiger bent like a paper puppet   */
+/* ------------------------------------------------------------------ */
+const WORLD = { w: 2720, h: 1530 };
+const smooth = function (a, b, x) { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+// Each pose lists its joints: where it turns, and which part of the picture follows (0 to 1). Units are picture pixels.
+const round = function (cx, cy, r0, r1, sy) { return function (x, y) { return 1 - smooth(r0, r1, Math.hypot(x - cx, (y - cy) * (sy || 1))); }; };
+const legW = function (xa, xb, y0, y1) { return function (x, y) { return smooth(y0, y1, y) * smooth(xa - 26, xa + 6, x) * (1 - smooth(xb - 6, xb + 26, x)); }; };
+const RIG = {
+  front: { blink: 'front_b', foot: [330, 606], head: { p: [420, 300], w: round(420, 150, 175, 275) }, tail: { p: [135, 400], w: round(40, 440, 60, 125) },
+    earL: { p: [320, 90], w: round(295, 45, 35, 80) }, earR: { p: [530, 90], w: round(560, 45, 35, 80) } },
+  walk: { blink: 'walk_b', foot: [380, 596], head: { p: [500, 260], w: round(610, 140, 130, 250) }, tail: { p: [135, 330], w: function (x, y) { return round(50, 420, 80, 190)(x, y) * (1 - smooth(85, 135, x)); } },
+    earL: { p: [500, 80], w: round(490, 45, 35, 80) },
+    legA: { p: [185, 390], w: legW(112, 245, 380, 540) }, legB: { p: [335, 440], w: legW(275, 400, 455, 540) }, legC: { p: [480, 400], w: legW(405, 560, 420, 530) }, legD: { p: [610, 390], w: legW(585, 690, 390, 480) } },
+  sad: { blink: 'sad_b', foot: [240, 590], head: { p: [185, 310], w: round(170, 150, 165, 265) }, tail: { p: [500, 520], w: round(360, 610, 70, 150) },
+    earL: { p: [60, 80], w: round(25, 75, 30, 70) }, earR: { p: [300, 60], w: round(335, 65, 30, 70) } },
+  stand: { foot: [300, 668], head: { p: [440, 330], w: round(460, 175, 185, 280) }, tail: { p: [85, 290], w: function (x, y) { return (1 - smooth(75, 130, x)) * (1 - smooth(240, 310, y)); } },
+    earL: { p: [335, 85], w: round(315, 55, 35, 75) }, earR: { p: [570, 80], w: round(585, 55, 35, 75) },
+    legA: { p: [75, 460], w: legW(12, 112, 450, 570) }, legB: { p: [200, 510], w: legW(160, 268, 510, 580) }, legC: { p: [350, 490], w: legW(298, 412, 490, 590) }, legD: { p: [480, 490], w: legW(440, 545, 490, 580) } },
+  shock: { foot: [270, 622], head: { p: [195, 305], w: round(180, 160, 170, 270) }, tail: { p: [500, 480], w: function (x, y) { return smooth(455, 520, x) * (1 - smooth(400, 500, y)); } },
+    earL: { p: [85, 90], w: round(55, 45, 35, 80) }, earR: { p: [300, 90], w: round(315, 50, 35, 80) } }
+};
+
+// Where a rider sits on the tiger's back, in picture pixels, and how far he leans.
+const RIDE = { walk: { p: [345, 205], r: 0.3 }, stand: { p: [150, 262], r: -0.02 } };
+
+function buildStage() {
+  const canvas = $('stage'), scene = $('scene');
+  const gl = canvas.getContext('webgl', { alpha: false, antialias: true, premultipliedAlpha: true });
+  if (!gl) throw new Error('no WebGL');
+  function shader(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+  const prog = gl.createProgram();
+  gl.attachShader(prog, shader(gl.VERTEX_SHADER, 'attribute vec2 p; attribute vec2 t; uniform vec4 cam; varying vec2 v; void main(){ v=t; vec2 q=(p-cam.xy)*cam.zw; gl_Position=vec4(q.x,-q.y,0.,1.); }'));
+  gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, 'precision mediump float; varying vec2 v; uniform sampler2D s; uniform vec4 c; void main(){ gl_FragColor=texture2D(s,v)*vec4(c.rgb*c.a,c.a); }'));
+  gl.linkProgram(prog); gl.useProgram(prog);
+  const aP = gl.getAttribLocation(prog, 'p'), aT = gl.getAttribLocation(prog, 't'), uCam = gl.getUniformLocation(prog, 'cam'), uCol = gl.getUniformLocation(prog, 'c');
+  gl.enableVertexAttribArray(aP); gl.enableVertexAttribArray(aT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+  const tex = {};
+  function upload(name, img) {
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]].forEach(function (x) { gl.texParameteri(gl.TEXTURE_2D, x[0], x[1]); }); tex[name] = t;
+  }
+  function soft(name, inner) { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, '#fff'); g.addColorStop(inner, '#fff'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); upload(name, c); }
+  soft('dot', 0.55); soft('glow', 0.02);
+  const maxT = gl.getParameter(gl.MAX_TEXTURE_SIZE); let loaded = 0;
+  const names = ['plate', 'hay', 'front', 'front_b', 'walk', 'walk_b', 'sad', 'sad_b', 'shock', 'land', 'night', 'dawn', 'sun', 'barn', 'stand', 'sneak', 'cling', 'clingo', 'hang', 'cowsleep', 'pine', 'fir', 'house_raw'];
+  names.forEach(function (n) {
+    const im = new Image(); im.onload = function () {
+      let src = im; if (im.width > maxT) { src = document.createElement('canvas'); src.width = maxT; src.height = Math.round(im.height * maxT / im.width); src.getContext('2d').drawImage(im, 0, 0, src.width, src.height); }
+      upload(n, src); loaded++;
+    }; im.src = ART[n].src;
+  });
+
+  // geometry
+  const quadP = gl.createBuffer(), quadT = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quadT); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
+  const qv = new Float32Array(8);
+  function quad(name, x, y, w, h, col) {
+    if (!tex[name]) return; qv.set([x, y, x + w, y, x, y + h, x + w, y + h]);
+    gl.bindBuffer(gl.ARRAY_BUFFER, quadP); gl.bufferData(gl.ARRAY_BUFFER, qv, gl.DYNAMIC_DRAW); gl.vertexAttribPointer(aP, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, quadT); gl.vertexAttribPointer(aT, 2, gl.FLOAT, false, 0, 0);
+    gl.bindTexture(gl.TEXTURE_2D, tex[name]); gl.uniform4fv(uCol, col || WHITE); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+  // A whole picture turned around one point. (ax, ay) is that point in picture pixels; (x, y) is where it goes in the world.
+  function spr(name, ax, ay, x, y, s, dir, rot, col) {
+    const A = ART[name]; if (!tex[name]) return; const c = Math.cos(rot || 0), n = Math.sin(rot || 0);
+    [[0, 0], [A.w, 0], [0, A.h], [A.w, A.h]].forEach(function (p, i) { const dx = (p[0] - ax) * s * dir, dy = (p[1] - ay) * s; qv[i * 2] = x + dx * c - dy * n; qv[i * 2 + 1] = y + dx * n + dy * c; });
+    gl.bindBuffer(gl.ARRAY_BUFFER, quadP); gl.bufferData(gl.ARRAY_BUFFER, qv, gl.DYNAMIC_DRAW); gl.vertexAttribPointer(aP, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, quadT); gl.vertexAttribPointer(aT, 2, gl.FLOAT, false, 0, 0);
+    gl.bindTexture(gl.TEXTURE_2D, tex[name]); gl.uniform4fv(uCol, col || WHITE); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+  const WHITE = [1, 1, 1, 1], NX = 30, NY = 30, meshIdx = gl.createBuffer(), meshP = gl.createBuffer(), idx = [];
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const a = j * (NX + 1) + i; idx.push(a, a + 1, a + NX + 1, a + 1, a + NX + 2, a + NX + 1); }
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, meshIdx); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+  const uv = []; for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) uv.push(i / NX, j / NY);
+  const meshT = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, meshT); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(uv), gl.STATIC_DRAW);
+  const mv = new Float32Array(uv.length);
+  const JOINTS = ['earL', 'earR', 'head', 'tail', 'legA', 'legB', 'legC', 'legD'];
+  Object.keys(RIG).forEach(function (k) { const r = RIG[k], A = ART[k]; r.w = A.w; r.h = A.h; r.wt = {}; JOINTS.forEach(function (j) { if (!r[j]) return; const a = new Float32Array(uv.length / 2); for (let i = 0; i < a.length; i++) a[i] = r[j].w(uv[i * 2] * A.w, uv[i * 2 + 1] * A.h); r.wt[j] = a; }); });
+
+  // ---- tiger state ----
+  const T0 = { headA: 0, headY: 0, tail: 0, tailSwing: 0.1, ear: 0, walk: 0, gallop: 0, shiver: 0, lean: 0, crouch: 0, sigh: 0 };
+  const st = { x: -400, y: 1290, dir: 1, pose: 'walk', sq: 0, sqV: 0, hop: 0, hopV: 0, sink: 0, scale: 0.84, shown: true, p: Object.assign({}, T0) };
+  const cam = { x: 1360, y: 765, w: 2720 }, camTo = { x: 1360, y: 765, w: 2720, k: 1.8 };
+  let tweens = [], timers = [], phaseW = 0, lastStep = 0, blinkT = 2, blink = 0, moonPulse = 0, hayShake = 0, dust = 0, T = 0, trail = 0;
+  const parts = [], prints = [];
+  const ease = { out: function (k) { return 1 - (1 - k) * (1 - k); }, lin: function (k) { return k; }, in: function (k) { return k * k; } };
+  function tw(o, to, ms, e, done) { tweens = tweens.filter(function (t) { return !(t.o === o && Object.keys(to).some(function (k) { return k in t.to; })); }); const from = {}; Object.keys(to).forEach(function (k) { from[k] = o[k]; }); tweens.push({ o: o, from: from, to: to, t: 0, ms: ms, e: e || ease.out, done: done }); }
+  function after(ms, fn) { timers.push({ t: ms, fn: fn }); }
+  function clearCue() { quiet = false; tweens = []; timers = []; dust = 0; trail = 0; st.p.walk = 0; st.p.gallop = 0; st.scale = 0.84; $('sounds').textContent = ''; words.length = 0; tags.length = 0; }
+  function feel(o, ms) { tw(st.p, Object.assign({}, T0, o), ms || 300); }
+  function pose(name, dir) { if (dir) st.dir = dir; if (st.pose !== name) { st.pose = name; st.sqV = -3.4; } }   // a quick squash hides the change of picture
+  function hop(v) { if (st.hop <= 0.01) st.hopV = v; }
+  function shot(x, y, w, k) { camTo.x = x; camTo.y = y; camTo.w = w; camTo.k = k || 1.8; }
+
+  // ---- things drawn as page elements, but placed in the painted world ----
+  const words = [], paper = $('paper'), think = $('think');
+  const PAPER = { x: 1690, y: 500, s: 1 };
+  let quiet = false;
+  // ---- the rest of the cast, and the place ----
+  const set = { place: 'yard', day: 0, dim: 1, scroll: 0, speed: 0, sunY: 900, far: false };
+  const th = { mode: '', x: 0, y: 0, s: 0.62, dir: 1, arc: 0, tip: 0, pic: 'sneak', bob: 0 }, COW = { x: 2090, y: 1330 }, pine = { on: false, x: 0 }, wood = [0, 1100, 2300];
+  const cowthink = $('cowthink'), snack = $('snack');
+  let fadeA = 0, att = { x: 0, y: 0, r: 0 };
+  const TH = { dx: 40, dy: -545 };
+  function place(name, o) {
+    if (set.place !== name) { fadeA = 1; prints.length = 0; parts.length = 0; set.place = name; }
+    Object.assign(set, { day: 0, dim: name === 'barn' ? 1 : 0.8, speed: 0, sunY: 900, far: false }, o || {}); pine.on = false; th.mode = ''; th.arc = 0; th.tip = 0; TH.dx = 40; TH.dy = -545; think.classList.remove('on', 'sure'); cowthink.classList.remove('on'); snack.classList.remove('on'); set.big = false; crying(0); if (name !== 'yard') family(null); st.shown = true; st.sink = 0; st.p.shiver = 0;
+  }
+  const tags = [];
+  const SPOTS = {
+    tiger: function () { return [st.x + st.dir * 60, st.y - 590 * st.scale / 0.84]; }, mountain: function () { return [1120, 420]; }, house: function () { return [2060, 560]; },
+    baby: function () { return [PAPER.x - 130 * PAPER.s, PAPER.y - 60 * PAPER.s]; }, mother: function () { return [PAPER.x + 170 * PAPER.s, PAPER.y - 190 * PAPER.s]; },
+    gotgam: function () { return think.classList.contains('on') ? [thinkX + 110 * thinkS, thinkY - 78 * thinkS + 80 * Math.max(0.8, Math.min(1.25, vw / 1100)) / V.z] : [PAPER.x + 40 * PAPER.s, PAPER.y - 215 * PAPER.s]; },
+    thief: function () { return [th.x, th.y - 1030 * th.s]; }, cow: function () { return [COW.x - 150, COW.y - 480]; }, back: function () { return th.mode === 'ride' ? [att.x - 130, att.y - 20] : [st.x - 100, st.y - 400]; },
+    sun: function () { return [1790, set.sunY - 175]; }, tree: function () { return [pine.x + 330, 330]; }
+  };
+  let thinkX = 0, thinkY = 0, thinkS = 1;
+  function tag(txt, at) { while (tags.length) tags.pop().el.remove(); if (!SPOTS[at]) return; const el = document.createElement('div'); el.className = 'world tag' + (at === 'gotgam' && think.classList.contains('on') ? ' cap' : ''); el.innerHTML = '<span></span>'; el.firstChild.textContent = txt; $('sounds').appendChild(el); tags.push({ el: el, at: at, t: 0 }); }
+  function word(txt, x, y, o) {
+    if (quiet) return; o = o || {}; const el = document.createElement('div'); el.className = 'sound' + (o.red ? ' red' : ''); el.innerHTML = '<span></span>'; el.firstChild.textContent = txt; $('sounds').appendChild(el);
+    words.push({ el: el, x: x, y: y, vx: o.vx || 0, vy: o.vy === undefined ? -45 : o.vy, s: o.s || 1, r: o.r || 0, t: 0, life: o.life || 1.7 });
+  }
+  function family(mood) {
+    paper.classList.toggle('on', !!mood); if (!mood) return; paper.dataset.mood = mood;
+    if (mood === 'eat') { $('kid').src = ART.babye.src; $('kid').className = 'kid'; $('mom').src = ART.gotgam.src; $('mom').className = 'mom'; return; }
+    const calm = mood === 'show'; $('kid').src = calm ? ART.s_babys.src : ART.s_babyc.src; $('kid').className = calm ? 'kid still' : 'kid';
+    $('mom').className = 'mom' + (mood === 'scold' ? '' : calm ? ' show' : ' hidden'); $('mom').src = calm ? ART.s_mom2.src : ART.s_mom3.src;
+  }
+  let cryEvery = 0, cryT = 0, cryN = 0;
+  function crying(every) { cryEvery = every; cryT = 0.15; }
+  function sob(big) { cryN++; const side = cryN % 2 ? -1 : 1; word('으앙!', PAPER.x + side * 400 * PAPER.s, PAPER.y - (60 + Math.random() * 90) * PAPER.s, { vx: side * 50, vy: -60, s: big ? 1.05 : 0.8, r: side * 0.16 }); }
+
+  const SPOT = { x: 1010, y: 1300 }, HAY = { x: 415, y: 1455 };
+  function at(x, y, s) { st.x = x; st.y = y; st.scale = s || 0.84; }
+  function yard() { place('yard'); at(SPOT.x, SPOT.y); }
+  function ride(pic) { th.mode = 'ride'; th.pic = pic || 'cling'; }
+  function gallop() { pose('stand', 1); feel({ gallop: 1, tail: -0.25, ear: 0.2 }, 60); dust = 1; }
+  const cues = {
+    cover: function () { clearCue(); family(null); place('yard'); at(760, SPOT.y); st.dir = 1; st.pose = 'front'; Object.assign(st.p, T0, { tailSwing: 0.16 }); shot(vw < vh ? 860 : 1360, 765, 2720); Object.assign(cam, { x: camTo.x, y: 765, w: 2720 }); return 0; },
+    reset: function () { clearCue(); prints.length = 0; family(null); place('yard'); return 0; },
+
+    // 1. down the mountain
+    comeDown: function () {
+      clearCue(); place('mount'); set.scroll = 0; at(150, 985, 0.42); pose('walk', 1); Object.assign(st.p, T0, { walk: 1, tailSwing: 0.14, headY: 8 }); trail = 1;
+      Object.assign(cam, { x: 1200, y: 640, w: 2500 }); shot(1330, 830, 2250, 0.7);
+      tw(st, { x: 1230, y: 1300, scale: 0.84 }, 5200, ease.lin, function () { trail = 0; pose('sad', 1); feel({ sigh: 1, tailSwing: 0.05 }); sound.whimper(); });
+      return 1200;
+    },
+    // 2. looks left, looks right, and stops at the house
+    lookAround: function () {
+      clearCue(); family(null); place('yard'); at(-250, SPOT.y); pose('walk', 1); Object.assign(st.p, T0, { walk: 1 }); trail = 1; Object.assign(cam, { x: 900, y: 830, w: 2000 }); shot(980, 830, 2000, 1.4);
+      const look = function (d, x) { pose('front', d); feel({ headA: 0.1 }, 200); word('두리번', x, 620, { s: 0.8, vy: -18, life: 1.5, r: d * 0.08 }); sound.pop(); };
+      tw(st, { x: 640 }, 1500, ease.lin, function () { trail = 0; look(-1, 420); });
+      after(2500, function () { look(1, 960); }); after(3500, function () { pose('walk', 1); feel({ walk: 1 }, 80); trail = 1; shot(1500, 800, 2150, 1.2); tw(st, { x: SPOT.x }, 1000, ease.lin, function () { trail = 0; pose('front', 1); feel({ headA: -0.05, ear: -0.05 }, 250); }); });
+      return 1200;
+    },
+    // 3. the baby cries
+    cry: function () { clearCue(); yard(); pose('walk', 1); feel({ headA: -0.1, ear: 0.3, lean: 0.03 }); hop(2.2); family('cry'); crying(1.15); shot(1420, 820, 1880); return 700; },
+    // 4. "the tiger will come!", but the baby cries louder
+    scold: function () {
+      clearCue(); yard(); pose('front', 1); feel({ headA: 0.04 }, 150); family('scold'); shot(1420, 820, 1880);
+      word('뚝!', PAPER.x - 440 * PAPER.s, PAPER.y - 120, { red: true, s: 1.4, vy: -14, life: 1.5, r: -0.08 }); sound.tok();
+      after(1300, function () { pose('shock', 1); hop(5.2); feel({ tail: 0.1, tailSwing: 0.05, ear: 0.2 }, 120); sound.boing(); });
+      after(5000, function () { family('loud'); crying(0.5); pose('sad', 1); feel({ headA: 0.05, headY: 10, ear: 0.35, tailSwing: 0.04 }, 500); shot(1430, 838, 1800); }); return 900;
+    },
+    // 5. "a gotgam!", and the baby stops
+    gotgam: function () {
+      clearCue(); yard(); pose('sad', 1); feel({ headA: 0.05, headY: 8 }, 100); family('loud'); crying(0.5); shot(1420, 820, 1880);
+      after(900, function () { family('show'); crying(0); pose('front', 1); feel({ headA: 0.06 }, 100); });
+      after(2100, function () { snack.querySelector('b').textContent = SNACK.ko; snack.querySelector('i').textContent = level === 3 ? SNACK.koNote : SNACK.en; snack.classList.add('on'); sound.chime(); });
+      after(3600, function () { word('뚝!', PAPER.x - 440 * PAPER.s, PAPER.y - 120, { red: true, s: 1.6, vy: -10, life: 2, r: 0.08 }); sound.tok(); pose('shock', 1); feel({ tailSwing: 0, ear: 0.1 }, 80); }); return 900;
+    },
+    // 6. what is a gotgam?
+    wonder: function () {
+      clearCue(); yard(); family(null); pose('shock', 1); hop(4.6); feel({ headA: -0.03, tailSwing: 0.04 }, 120); sound.boing(); shot(1130, 868, Math.max(1620, 1130 * vw / vh));
+      after(1500, function () { think.classList.add('on'); sound.pop(); });
+      after(2400, function () { pose('sad', 1); feel({ headA: 0.17, ear: 0.25, shiver: 0.7, tailSwing: 0.08 }, 350); }); return 1200;
+    },
+    // 7. a thief tiptoes into the barn
+    thiefIn: function () {
+      clearCue(); place('barn', { dim: 1 }); st.shown = false; Object.assign(th, { mode: 'free', pic: 'sneak', x: 470, y: 1090, s: 0.5, dir: 1 }); Object.assign(cam, { x: 900, y: 800, w: 2100 }); shot(vw < vh ? 1360 : 1330, 810, 2500, 0.8);
+      after(4900, function () { cowthink.classList.add('on'); sound.pop(); });
+      const stepTo = [[570, 1130, 0.53], [680, 1180, 0.57], [780, 1225, 0.61], [880, 1270, 0.64]];
+      stepTo.forEach(function (p, i) { after(900 + i * 950, function () { tw(th, { x: p[0], y: p[1], s: p[2] }, 620); th.tip = 1; tw(th, { tip: 0 }, 620, ease.lin); sound.tip(); word('살금', p[0] - 40, p[1] - 1130 * p[2], { s: 0.62, vy: -26, life: 1.2, r: i % 2 ? 0.1 : -0.1 }); }); });
+      return 1200;
+    },
+    // 8. so does the tiger, and it is very dark
+    tigerIn: function () {
+      clearCue(); place('barn', { dim: 0.85 }); Object.assign(th, { mode: 'free', pic: 'sneak', x: 880, y: 1290, s: 0.64, dir: 1 }); at(430, 1080, 0.5); pose('walk', 1); Object.assign(st.p, T0, { walk: 0.8, headY: 14 });
+      shot(1330, 810, 2500, 1); tw(st, { x: 1330, y: 1240, scale: 0.8 }, 4200, ease.lin, function () { pose('front', 1); feel({ headA: 0.07 }, 300); });
+      after(2600, function () { tw(set, { dim: 0.42 }, 2600); }); after(5600, function () { feel({ headA: -0.09 }, 400); }); return 1200;
+    },
+    // 9. "what a fat cow!" and hop
+    hopOn: function () {
+      clearCue(); place('barn', { dim: 0.66 }); at(1330, 1240, 0.8); pose('walk', 1); feel({ headA: 0.03 }, 10); Object.assign(th, { mode: 'free', pic: 'sneak', x: 720, y: 1290, s: 0.64, dir: 1 }); shot(1250, 820, 2250, 1.2);
+      after(500, function () { cowthink.classList.add('on'); sound.pop(); });       // he is thinking of a cow
+      [820, 910].forEach(function (x, i) { after(1500 + i * 900, function () { tw(th, { x: x }, 600); th.tip = 1; tw(th, { tip: 0 }, 600, ease.lin); sound.tip(); }); });
+      after(3300, function () { st.sqV = -1.5; feel({ tailSwing: 0.3 }, 200); });    // a pat on the back
+      after(4600, function () { word('폴짝!', 1560, 520, { s: 1.15, vy: -20, life: 1.9, r: -0.08 }); sound.boing(); tw(th, { x: 1210, y: 960, s: 0.55 }, 900, ease.lin); th.arc = 0.001; tw(th, { arc: 1 }, 900, ease.lin, function () { ride(); th.arc = 0; pose('stand', 1); st.sqV = -5; sound.plop(); feel({ tail: 0.05 }, 60); }); });
+      return 1200;
+    },
+    // 10. this must be the gotgam!
+    mustBe: function () {
+      clearCue(); place('barn', { dim: 0.76 }); at(1330, 1240, 0.8); ride(); cowthink.classList.add('on'); TH.dx = 330; TH.dy = -540; pose('stand', 1); hop(3.4); sound.boing(); feel({ shiver: 0.8, tailSwing: 0.03 }, 60); shot(1330, 800, 2150, 1.4);
+      after(1900, function () { think.classList.add('on', 'sure'); sound.pop(); word('으악!', 800, 1060, { red: true, s: 1.2, vy: -16, life: 1.8, r: -0.1 }); hop(3); feel({ shiver: 1.4 }, 60); }); return 1000;
+    },
+    // 11. running
+    runRun: function () {
+      clearCue(); place('mount', { speed: 1500, dim: 0.4 }); cowthink.classList.add('on'); at(-300, 1310); ride(); st.pose = 'stand'; gallop(); shot(1360, 800, 2500, 1.5); Object.assign(cam, { x: 1200, y: 800, w: 2400 }); tw(st, { x: 1300 }, 1500);
+      const go = function () { [0, 1, 2, 3].forEach(function (i) { after(300 + i * 210, function () { sound.step(); word(i === 3 ? '다!' : '다', 560 + i * 190, 560 - (i % 2) * 60, { s: 1 + i * 0.12, vy: -26, vx: -60, life: 1.9 - i * 0.12, r: i % 2 ? 0.1 : -0.1 }); }); }); };
+      go(); after(3400, go); after(6800, go); return 1200;
+    },
+    // 12. sunrise
+    sunUp: function () {
+      clearCue(); place('mount', { speed: 1050, sunY: 840, dim: 0.4 }); cowthink.classList.add('on'); at(1180, 1310); ride('cling'); st.pose = 'stand'; gallop(); shot(1400, 780, 2450, 1.2);
+      after(700, function () { tw(set, { day: 1, dim: 1, sunY: 470 }, 3400, ease.out); }); after(1500, function () { sound.chime(); });
+      after(3900, function () { cowthink.classList.remove('on'); th.pic = 'clingo'; th.bob = 1; tw(th, { bob: 0 }, 900); sound.boing(); shot(1380, 780, 2080, 1.3); }); return 1200;
+    },
+    // 13. the thief grabs a branch, the tiger is gone
+    branch: function () {
+      clearCue(); place('mount', { day: 1, dim: 1, sunY: 470 }); at(1250, 1310); ride('clingo'); st.pose = 'stand'; gallop(); shot(1360, 790, 2600, 1.6);
+      pine.on = true; pine.x = 3300; set.scroll = 5440 - 3300; let let_go = false;
+      const watch = function () { if (let_go) return; if (pine.x + 640 <= st.x) { let_go = true; th.mode = 'hang'; th.bob = 1; tw(th, { bob: 0 }, 2600); sound.rustle(); sound.boing(); puff(pine.x + 560, 700, 16, 260, 20); shot(vw < vh ? 640 : 1360, 780, 2720, 1.2); tw(st, { x: 1750, y: 1230, scale: 0.6 }, 1100, ease.lin, function () { tw(st, { x: 2950, y: 1010, scale: 0.24 }, 1900, ease.lin, function () { st.shown = false; dust = 0; }); }); return; } after(30, watch); };
+      tw(pine, { x: 0 }, 3200); after(30, watch); return 1200;
+    },
+    // 14. ever since
+    forever: function () {
+      clearCue(); place('mount', { far: true }); set.scroll = 0; at(1080, 1310); pose('stand', 1); Object.assign(st.p, T0); feel({ ear: 0.3, tailSwing: 0.05 }, 200); Object.assign(cam, { x: 1360, y: 780, w: 2720 }); shot(1360, 830, 2350, 0.8); TH.dx = 190; TH.dy = -560;
+      after(1500, function () { think.classList.add('on', 'sure'); sound.pop(); feel({ ear: 0.35, shiver: 0.8, tailSwing: 0.03 }, 200); });
+      after(4700, function () { word('뚝!', 560, 560, { red: true, s: 1.6, vy: -8, life: 2.6, r: -0.08 }); sound.tok(); pose('sad', 1); feel({ headA: 0.06, headY: 12, ear: 0.4 }, 150); }); return 1200;
+    },
+    // 15. what a gotgam is (added; not in the original 14 pages)
+    sweet: function () {
+      clearCue(); place('yard'); st.shown = false; st.x = -900; set.big = true; family('eat'); shot(1900, 800, 2000, 1.2); sound.chime(); return 1000;
+    },
+    hushWords: function () { quiet = true; $('sounds').textContent = ''; words.length = 0; tags.length = 0; crying(0); set.speed = 0; return 0; }
+  };
+  function hopTh() { th.tip = 1; tw(th, { tip: 0 }, 420, ease.lin); }
+
+  // ---- drawing ----
+  const snow = []; for (let i = 0; i < 150; i++) snow.push({ x: Math.random(), y: Math.random(), z: 0.35 + Math.random() * 0.9, p: Math.random() * 6 });
+  let vw = 1, vh = 1, dpr = 1, cap = 0;   // cap: how much of the picture the subtitles cover, in screen pixels
+  function layout() {
+    vw = scene.clientWidth || 1; vh = scene.clientHeight || 1; cap = document.body.classList.contains('cover') ? 0 : innerWidth > innerHeight ? $('text').offsetHeight + 18 : 50; dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = Math.round(vw * dpr), H = Math.round(vh * dpr); if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+  }
+  function view() {     // the camera never shows past the edge of the painting
+    const cover = Math.max(vw / WORLD.w, vh / WORLD.h), z = Math.max(cover, Math.min(vw / cam.w, th.mode === 'ride' || th.mode === 'free' ? vh / 1130 : vh / 960), 0.0001), hw = vw / z / 2, hh = vh / z / 2;
+    return { z: z, x: Math.max(hw, Math.min(WORLD.w - hw, cam.x)), y: Math.max(hh, Math.min(WORLD.h - hh, Math.max(cam.y, 1345 + cap / z - hh))) };   // the tiger's feet stay in the picture on short screens
+  }
+  let V = { z: 1, x: 1360, y: 765 };
+  function toWorld(px, py) { return { x: (px - vw / 2) / V.z + V.x, y: (py - vh / 2) / V.z + V.y }; }
+  function placeEl(el, x, y, s, r, ox, oy) { el.style.transform = 'translate(' + ((x - V.x) * V.z + vw / 2).toFixed(1) + 'px,' + ((y - V.y) * V.z + vh / 2).toFixed(1) + 'px) scale(' + (V.z * s).toFixed(4) + ') rotate(' + (r || 0).toFixed(3) + 'rad) translate(' + (ox || 0) + 'px,' + (oy || 0) + 'px)'; }
+
+  function tiger() {
+    const r = RIG[st.pose], p = st.p, ph = phaseW, breathe = Math.sin(T * 2.1) * 0.008 + p.sigh * Math.max(0, Math.sin(T * 1.7)) * 0.03;
+    const ang = {
+      head: p.headA + Math.sin(T * 1.3) * 0.018 + p.walk * Math.sin(ph * 2) * 0.03 + p.gallop * Math.sin(ph) * 0.07, tail: p.tail + Math.sin(T * 2.6) * p.tailSwing + p.gallop * Math.sin(ph + 1) * 0.14,
+      earL: -p.ear + twitch, earR: p.ear - twitch * 0.6
+    };
+    const sw = p.walk ? 0.24 * Math.min(1, p.walk) : 0, g = p.gallop * 0.3;
+    ang.legA = sw * Math.sin(ph) + g * Math.sin(ph); ang.legB = sw * Math.sin(ph + Math.PI) + g * Math.sin(ph + 0.5); ang.legC = sw * Math.sin(ph + Math.PI) + g * Math.sin(ph + 2.8); ang.legD = sw * Math.sin(ph) + g * Math.sin(ph + 3.3);
+    const lift = Math.abs(Math.sin(ph)) * (p.walk ? 7 : 0) + p.gallop * Math.max(0, Math.sin(ph + 0.6)) * 46 + st.hop, tilt = p.lean + p.gallop * Math.sin(ph) * 0.1;
+    const sy = 1 + breathe + st.sq, sx = 1 - st.sq * 0.7, jit = p.shiver * Math.sin(T * 62) * 3.2, s = st.scale, fx = r.foot[0], fy = r.foot[1], ct = Math.cos(tilt), sn = Math.sin(tilt);
+    const js = JOINTS.filter(function (j) { return r.wt[j]; }).map(function (j) { return { w: r.wt[j], p: r[j].p, c: Math.cos(ang[j] || 0) - 1, s: Math.sin(ang[j] || 0), head: j === 'head' }; });
+    for (let i = 0, n = mv.length / 2; i < n; i++) {
+      const ox = uv[i * 2] * r.w, oy = uv[i * 2 + 1] * r.h; let x = ox, y = oy;
+      for (let k = 0; k < js.length; k++) { const J = js[k], w = J.w[i]; if (w < 0.002) continue; const dx = ox - J.p[0], dy = oy - J.p[1]; x += w * (dx * J.c - dy * J.s); y += w * (dx * J.s + dy * J.c); if (J.head) y += w * (p.headY + Math.sin(T * 2.1 + 0.6) * 2); }
+      let dx = (x - fx) * sx + jit * (1 - oy / r.h), dy = (y - fy) * sy; const rx = dx * ct - dy * sn, ry = dx * sn + dy * ct;
+      mv[i * 2] = st.x + st.dir * rx * s; mv[i * 2 + 1] = st.y + ry * s - lift + st.sink;
+    }
+    const seat = RIDE[st.pose] || RIDE.walk, ax = (seat.p[0] - fx) * sx + jit * 0.6, ay = (seat.p[1] - fy) * sy;
+    att = { x: st.x + st.dir * (ax * ct - ay * sn) * s, y: st.y + (ax * sn + ay * ct) * s - lift + st.sink, r: st.dir * (seat.r + tilt) };
+    const name = blink > 0 && r.blink ? r.blink : st.pose; if (!tex[name]) return;
+    gl.bindBuffer(gl.ARRAY_BUFFER, meshP); gl.bufferData(gl.ARRAY_BUFFER, mv, gl.DYNAMIC_DRAW); gl.vertexAttribPointer(aP, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, meshT); gl.vertexAttribPointer(aT, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, meshIdx);
+    gl.bindTexture(gl.TEXTURE_2D, tex[name]); gl.uniform4fv(uCol, tint()); gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_SHORT, 0);
+  }
+  function tint() { const d = set.dim; if (set.place === 'barn') return [0.86 * d, 0.84 * d, 0.98 * d, 1]; const e = Math.min(1, d * 1.12), n = 1 - set.day; return [(0.97 + 0.03 * set.day) * e * (1 - 0.1 * n * (1 - e)), (0.95 - 0.03 * set.day) * e, Math.min(1, (0.97 - 0.15 * set.day) * e * (1 + 0.25 * (1 - e))), 1]; }
+  function thief() {
+    if (!th.mode) return; const c = tint();
+    if (th.mode === 'ride') { const j = Math.sin(phaseW + 0.9) * 0.05 * st.p.gallop, up = th.bob * 26 * Math.abs(Math.sin(T * 14)); spr(th.pic, 262, 838, att.x, att.y + 14 - up, 0.61 * st.scale, st.dir, att.r + j, c); return; }
+    if (th.mode === 'hang') { spr('hang', 925, 330, pine.x + 318, 672, 0.62, -1, 0.03 * Math.sin(T * 2.4) + th.bob * 0.1 * Math.sin(T * 9), c); return; }
+    const air = Math.sin(Math.PI * th.arc) * 330 + Math.sin(Math.PI * th.tip) * 46, cr = 1 + Math.sin(T * 2.3) * 0.006;
+    if (!th.arc) quad('dot', th.x - 150 * th.s / 0.62, th.y - 26, 300 * th.s / 0.62, 48, set.place === 'barn' ? [0.05, 0.05, 0.12, 0.5] : [0.42, 0.52, 0.68, 0.4]);
+    spr('sneak', 320, 1004, th.x, th.y - air, th.s * cr, th.dir, th.dir * (Math.sin(Math.PI * th.tip) * -0.07 + th.arc * 0.35), c);
+  }
+  function mountain() {
+    const d = set.day; const nd = 0.45 + 0.55 * set.dim; quad('night', 0, 0, 2720, 1100, [nd, nd, nd, 1]); if (d > 0) quad('dawn', 0, 0, 2720, 1100, [d, d, d, d].map(function (v, i) { return i < 3 ? 1 : v; }));
+    if (d < 1) quad('glow', 1930 - 240, 300 - 240, 480, 480, [1, 0.93, 0.7, (0.04 + moonPulse * 0.35) * (1 - d)]);
+    if (d > 0) { quad('glow', 1790 - 700, set.sunY - 700, 1400, 1400, [1, 0.86, 0.5, 0.55 * d]); spr('sun', 210, 210, 1790, set.sunY, 0.72, 1, 0, [1, 1, 1, Math.min(1, d * 2)]); }
+    const m = set.dim, col = [(0.88 + 0.16 * d) * m, (0.97 - 0.09 * d) * m, (1 - 0.26 * d) * Math.min(1, m * (1.16 + 0.3 * (1 - m))), 1], W = WORLD.w, off = ((set.scroll % (2 * W)) + 2 * W) % (2 * W);
+    for (let i = 0; i < 4; i++) { const x = i * W - off; if (x > W || x < -W) continue; if (i % 2) spr('land', 0, 0, x + W, 0, 1, -1, 0, col); else quad('land', x, 0, W + 1, WORLD.h, col); }
+    if (set.far) { const q = 0.3; spr('house_raw', 700, 790, 1950, 1034, q, 1, 0, [0.94, 0.94, 1, 1]); [[1938, 919], [2018, 924], [2088, 914]].forEach(function (w) { quad('glow', w[0] - 80, w[1] - 80, 160, 160, [1, 0.78, 0.38, 0.32 + 0.05 * Math.sin(T * 5)]); }); [[1690, 1008, 260], [1850, 1012, 240], [1990, 1010, 270], [2100, 1002, 200]].forEach(function (w) { quad('dot', w[0], w[1], w[2], 58, [0.9 * col[0], 0.915 * col[1], 0.92 * col[2], 1]); }); spr('fir', 190, 560, 2190, 1050, 0.42, 1, 0, col); }
+    if (set.speed > 0) wood.forEach(function (x, i) { const px = ((x - set.scroll * 1.35) % 3600 + 3600 * 2) % 3600 - 450; spr('fir', 190, 560, px, 1130 + i * 14, 0.95 + i * 0.12, 1, 0, col); });
+  }
+  function shadow() { if (set.place === 'barn') { quad('dot', st.x - 280 * st.scale, st.y - 32, 560 * st.scale, 60, [0.05, 0.05, 0.12, 0.5]); return; } const sc = st.scale / 0.84; if (sc !== 1) { quad('dot', st.x - 250 * sc, st.y - 28 * sc, 500 * sc, 60 * sc, [0.42, 0.52, 0.68, 0.4]); return; } const w = (st.pose === 'walk' ? 520 : 430) * (1 - Math.min(0.4, st.hop / 260)), k = 0.42 * (1 - Math.min(0.5, st.hop / 200)); quad('dot', st.x - w / 2, st.y - 34 + 6, w, 62, [0.42, 0.52, 0.68, k]); }
+  let twitch = 0, twT = 3;
+  function draw() {
+    gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0.18, 0.227, 0.36, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniform4f(uCam, V.x, V.y, 2 * V.z / vw, 2 * V.z / vh);
+    if (set.place === 'mount') mountain();
+    else if (set.place === 'barn') { const d = set.dim, c = [d, d, d, 1]; quad('barn', 0, 0, WORLD.w, WORLD.h, c); quad('dot', COW.x - 420, COW.y - 90, 840, 130, [0.04, 0.04, 0.1, 0.45]); spr('cowsleep', 478, 560, COW.x, COW.y, 0.86, 1, 0, tint()); }
+    else { const pd = set.dim; quad('plate', 0, 0, WORLD.w, WORLD.h, [pd * 0.9, pd * 0.98, Math.min(1, pd * 1.16), 1]);
+    const mg = 0.03 + moonPulse * 0.35; quad('glow', 1806 - 220, 250 - 220, 440, 440, [1, 0.93, 0.7, mg]);
+    const f = 0.26 + 0.03 * Math.sin(T * 7.3) * Math.sin(T * 3.1); [[1932, 893], [2193, 912]].forEach(function (w) { quad('glow', w[0] - 170, w[1] - 170, 340, 340, [1, 0.78, 0.38, f]); }); }
+    prints.forEach(function (q) { quad('dot', q.x - 26, q.y - 9, 52, 18, [0.55, 0.65, 0.8, 0.5 * Math.min(1, q.t * 5) * Math.max(0, 1 - q.t / 40)]); });
+    const hayDraw = function () {
+      const s = 0.98, w = ART.hay.w * s, h = ART.hay.h * s, k = Math.sin(T * 45) * hayShake * 5;
+      quad('dot', HAY.x - w * 0.62, HAY.y - 62, w * 1.24, 110, [0.42, 0.52, 0.68, 0.38]); quad('hay', HAY.x - w / 2 + k, HAY.y - h, w, h, [set.dim * 0.9, set.dim * 0.98, Math.min(1, set.dim * 1.16), 1]);
+      [[-240, 70], [-130, 84], [0, 78], [130, 86], [235, 66]].forEach(function (m, i) { quad('dot', HAY.x + m[0] - 105, HAY.y - 34 + (i % 2) * 5, 210, m[1], [0.955 * set.dim, 0.94 * set.dim, 0.9 * set.dim, 1]); });
+    };
+    const first = th.mode === 'free' && !th.arc && th.y < st.y; if (first) thief();
+    if (st.shown) { shadow(); tiger(); }
+    if (th.mode === 'free' && !first || th.mode === 'ride') thief();
+    if (set.place === 'yard') hayDraw();      // the haystack stands nearer to us than the tiger does
+    if (pine.on) { const d = set.day; quad('dot', pine.x - 40, 1392, 420, 80, [0.5, 0.5, 0.6, 0.4]); spr('pine', 0, 1400, pine.x, 1440, 0.95, 1, 0, [1, 1 - 0.08 * d, 1 - 0.18 * d, 1]); quad('dot', pine.x - 60, 1418, 380, 70, [1, 0.87, 0.7, 1]); }
+    if (th.mode === 'hang') thief();
+    if (set.speed > 0) for (let i = 0; i < 6; i++) { const lx = 2900 - ((T * (2100 + i * 260) + i * 700) % 3500); quad('dot', lx, 560 + i * 118, 420, 9, [1, 1, 1, 0.35]); }
+    parts.forEach(function (q) { const a = 1 - q.t / q.life, r = q.r * (0.6 + q.t / q.life); quad('dot', q.x - r, q.y - r, r * 2, r * 2, [0.97, 0.98, 1, a * 0.95]); });
+    const vwW = vw / V.z, vhW = vh / V.z;
+    if (set.place !== 'barn' && set.day < 0.9) snow.forEach(function (q) { const px = 1 + (q.z - 0.35) * 0.35; let x = (q.x * 3000 - V.x * px) % (vwW + 80); if (x < 0) x += vwW + 80; const y = q.y * (vhW + 60) - 30, r = (4 + q.z * 7) * Math.min(1.5, 0.62 / V.z); quad('dot', V.x - vwW / 2 - 40 + x, V.y - vhW / 2 + y, r, r, [1, 1, 1, 0.45 + q.z * 0.35]); });
+  }
+  function puff(x, y, n, sp, r) { for (let i = 0; i < n; i++) parts.push({ x: x + (Math.random() - 0.5) * sp, y: y, vx: (Math.random() - 0.5) * sp * 2.2, vy: -60 - Math.random() * 150, r: r * (0.5 + Math.random()), t: 0, life: 0.5 + Math.random() * 0.4 }); }
+
+  function step(dt) {
+    T += dt;
+    tweens.slice().forEach(function (t) { t.t += dt * 1000; const k = Math.min(1, t.t / t.ms), e = t.e(k); Object.keys(t.to).forEach(function (q) { t.o[q] = t.from[q] + (t.to[q] - t.from[q]) * e; }); if (k >= 1) { tweens = tweens.filter(function (x) { return x !== t; }); if (t.done) t.done(); } });
+    timers.slice().forEach(function (t) { t.t -= dt * 1000; if (t.t <= 0) { timers = timers.filter(function (x) { return x !== t; }); t.fn(); } });
+    const rate = st.p.gallop > 0.1 ? 15 : 7.2 * Math.max(0.7, st.p.walk); if (st.p.walk > 0.05 || st.p.gallop > 0.05) phaseW += dt * rate;
+    if (trail) { const n = Math.floor(phaseW / Math.PI); if (n !== lastStep) { lastStep = n; sound.step(); prints.push({ x: st.x - st.dir * 150, y: st.y - 6 + (n % 2) * 16, t: 0 }, { x: st.x + st.dir * 90, y: st.y - 12 + ((n + 1) % 2) * 16, t: 0 }); if (prints.length > 60) prints.splice(0, 2); if (dust) puff(st.x + 210, st.y - 8, 5, 70, 34); } }
+    st.sqV += (-st.sq * 260 - st.sqV * 15) * dt; st.sq += st.sqV * dt;
+    if (st.hop > 0 || st.hopV > 0) { st.hopV -= 21 * dt; st.hop += st.hopV * dt * 75; if (st.hop <= 0) { st.hop = 0; st.hopV = 0; st.sqV = -2.6; puff(st.x, st.y, 5, 300, 17); } }
+    blinkT -= dt; if (blinkT < 0) { blink = 0.13; blinkT = 1.8 + Math.random() * 3.2; } blink = Math.max(0, blink - dt);
+    twT -= dt; if (twT < 0) twT = 2.5 + Math.random() * 4; twitch = twT < 0.35 ? Math.sin(twT * 36) * 0.16 : 0;
+    moonPulse = Math.max(0, moonPulse - dt * 0.8); hayShake = Math.max(0, hayShake - dt * 1.6);
+    if (cryEvery) { cryT -= dt; if (cryT <= 0) { cryT = cryEvery; sob(cryEvery < 0.8); } }
+    prints.forEach(function (q) { q.t += dt; }); fadeA = Math.max(0, fadeA - dt * 2.2); $('fade').style.opacity = fadeA.toFixed(3);
+    set.scroll += set.speed * dt; if (pine.on) set.scroll = 5440 - pine.x;
+    for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 330 * dt; if (q.t > q.life) parts.splice(i, 1); }
+    snow.forEach(function (q) { q.y += dt * (0.03 + q.z * 0.05); if (q.y > 1) { q.y = 0; q.x = Math.random(); } q.x += Math.sin(T * 0.6 + q.p) * dt * 0.004; });
+    const k = 1 - Math.exp(-dt * camTo.k); cam.x += (camTo.x - cam.x) * k; cam.y += (camTo.y - cam.y) * k; cam.w += (camTo.w - cam.w) * k;
+    V = view(); const top = V.y - vh / V.z / 2, right = V.x + vw / V.z / 2, m = 14 / V.z;       // keep both pop-ups inside the screen, whatever its shape
+    PAPER.s = Math.min(1.05, 0.66 * vh / V.z / 600); PAPER.x = Math.min(right - 320 * PAPER.s - m, 1700); PAPER.y = Math.max(top + 300 * PAPER.s + m, 560); if (set.big) { PAPER.s = Math.min(0.86 * vh / V.z / 600, 0.86 * vw / V.z / 640); PAPER.x = V.x; PAPER.y = V.y; }
+    placeEl(paper, PAPER.x, PAPER.y, PAPER.s, 0, -320, -300);
+    const hs = Math.max(0.5, Math.min(1, (st.y + TH.dy - top - m) / 350)); thinkS = hs; thinkX = Math.min(st.x + TH.dx, right - 350 * hs - m); thinkY = Math.max(st.y + TH.dy, top + 350 * hs + m); placeEl(think, thinkX, thinkY, hs, 0, -120, -350);
+    const tx = th.mode === 'ride' ? att.x - 60 : th.x, ty = th.mode === 'ride' ? att.y - 390 * st.scale : th.y - 1030 * th.s, cs = Math.max(0.5, Math.min(0.85, (ty - top - m) / 350)); 
+    if (th.mode === 'ride') placeEl(cowthink, Math.max(V.x - vw / V.z / 2 + 360 * cs + m, tx - 60), Math.max(ty + 60, top + 350 * cs + m), cs, 0, -440, -350); else placeEl(cowthink, Math.min(tx + 40, right - 350 * cs - m), Math.max(ty + 20, top + 350 * cs + m), cs, 0, -120, -350);
+    cowthink.classList.toggle('flip', th.mode === 'ride');
+    const ss = Math.min(1.1, 0.62 * vh / V.z / 400); placeEl(snack, Math.min(right - 170 * ss - m, 2150), V.y + vh / V.z / 2 - 420 * ss - m - 24 / V.z, ss, 0, -150, 0);
+    for (let i = tags.length - 1; i >= 0; i--) { const q = tags[i]; q.t += dt; if (q.t > 3) { q.el.remove(); tags.splice(i, 1); continue; } const p = SPOTS[q.at](), z = Math.max(0.8, Math.min(1.25, vw / 1100)) / V.z, hw = q.el.firstChild.offsetWidth / 2 * z + 14 / V.z, g = Math.min(1, q.t / 0.18), lx = V.x - vw / V.z / 2, k2 = q.t < 0.18 ? g * 1.15 : 1; placeEl(q.el, Math.max(lx + hw, Math.min(right - hw, p[0])), Math.max(top + 84 * z, p[1]), z * k2, 0); q.el.style.opacity = Math.min(1, (3 - q.t) * 4); }
+    for (let i = words.length - 1; i >= 0; i--) { const q = words[i]; q.t += dt; if (q.t > q.life) { q.el.remove(); words.splice(i, 1); continue; } q.x += q.vx * dt; q.y += q.vy * dt; const g = q.t / 0.16, s = q.t < 0.16 ? g * 1.25 : 1 + 0.25 * Math.exp(-(q.t - 0.16) * 12); placeEl(q.el, q.x, q.y, q.s * s * Math.max(1, Math.min(1.5, 0.42 / V.z)), q.r); const hw = q.el.firstChild.offsetWidth / 2 * q.s + 10, lx = V.x - vw / V.z / 2, rx = V.x + vw / V.z / 2; q.x = Math.max(lx + hw, Math.min(rx - hw, q.x)); q.y = Math.max(top + 75 * q.s, q.y); q.el.style.opacity = Math.min(1, (q.life - q.t) * 3.5); }
+  }
+  let last = performance.now();
+  function frame(now) { const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now; step(dt); draw(); requestAnimationFrame(frame); }
+
+  // ---- touching the picture ----
+  canvas.addEventListener('pointerdown', function (e) {
+    const b = canvas.getBoundingClientRect(), q = toWorld(e.clientX - b.left, e.clientY - b.top); sound.start();
+    if (th.mode === 'free' && Math.abs(q.x - th.x) < 170 && q.y > th.y - 660 && q.y < th.y) { hopTh(); sound.tip(); return; }
+    if (th.mode === 'hang' && q.x > pine.x + 300 && q.x < pine.x + 900 && q.y > 500 && q.y < 1200) { th.bob = 1; tw(th, { bob: 0 }, 2200); sound.rustle(); return; }
+    if (st.shown && Math.abs(q.x - st.x) < 230 && q.y > st.y - 500 && q.y < st.y + 30 && !st.p.gallop) { hop(4.2); sound.boing(); return; }
+    if (set.place === 'barn') { if (Math.abs(q.x - COW.x) < 420 && q.y > COW.y - 500) { word('음매', COW.x - 250, COW.y - 520, { s: 0.95, vy: -30, life: 1.8, r: -0.06 }); sound.moo(); } else if (q.y > 1050) sound.rustle(); return; }
+    if (set.place === 'mount') { if (Math.hypot(q.x - 1930, q.y - 300) < 170 && set.day < 0.5) { moonPulse = 1; sound.chime(); } else if (q.y > 200) { puff(q.x, q.y, q.y > 900 ? 5 : 12, 110, 20); sound.plop(); } return; }
+    if (Math.hypot(q.x - 1806, q.y - 268) < 130) { moonPulse = 1; sound.chime(); return; }
+    if (Math.abs(q.x - HAY.x) < 290 && q.y > HAY.y - 540 && q.y < HAY.y) { hayShake = 1; sound.rustle(); return; }
+    if ((q.x > 2080 && q.y < 720) || (q.x < 1360 && q.y > 480 && q.y < 960)) { puff(q.x, q.y, 14, 150, 24); sound.plop(); return; }
+    if (q.x > 1800 && q.x < 2320 && q.y > 800 && q.y < 1010) { if (cryEvery) sob(true); sound.pop(); return; }
+    if (q.y > 950) { puff(q.x, q.y, 5, 60, 18); sound.step(); }
+  });
+  canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); location.reload(); });
+  layout(); cues.cover(); V = view(); requestAnimationFrame(frame);
+  return { tag: tag, cue: function (n) { return cues[n] ? cues[n]() : 0; }, layout: layout, skip: function (s) { for (let i = 0; i < s * 30; i++) step(1 / 30); }, ready: function () { return loaded === names.length; } };
+}
+let stage;
+try { stage = buildStage(); } catch (e) { errors.push('STAGE ' + e.message); stage = { tag: function () {}, cue: function () { return 0; }, layout: function () {}, skip: function () {}, ready: function () { return true; } };
+  $('scene').style.background = 'url(' + ART.plate.src + ') center/cover'; }
+
+/* ------------------------------------------------------------------ */
+/* Text                                                                */
+/* ------------------------------------------------------------------ */
+function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function italics(s) { return s.replace(/\*([^*]+)\*/g, '<i>$1</i>'); }
+function isHangul(ch) { return /[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(ch); }
+// Split a line so that the part in quotation marks is spoken in the character's voice.
+function lineSegs(text, lang, voice) {
+  const out = []; let at = 0; const who = VOICE.pitch[voice] || 1;
+  text.split(lang === 'ko' ? /("[^"]*"|'[^']*')/ : /("[^"]*")/).forEach(function (p) {
+    const start = at; at += p.length; if (!/[A-Za-z가-힣]/.test(p)) return; const quoted = /^["']/.test(p) && p.length > 2;
+    out.push({ text: p.replace(/[*"“”]/g, ' ').replace(lang === 'ko' ? /'/g : /\s$/g, ' '), lang: lang, line: lang === 'ko', at: start, pitch: quoted ? who : 1 });
+  });
+  return out;
+}
+function spans(s) {          // each Korean word gets its own span, so it can light up as it is read
+  let at = 0; return s.split(/(\s+)/).map(function (w) { const i = at; at += w.length; return /\S/.test(w) ? '<span class="w" data-at="' + i + '">' + esc(w) + '</span>' : w; }).join('');
+}
+function wordPic(w) { return '<img class="pic" alt="" src="' + ART[w.pic].src + '">'; }
+function renderText(item) {
+  let h = '';
+  if (level === 1) {
+    let t = esc(item.en); item.words.forEach(function (p) { const k = esc(p[1]), i = t.toLowerCase().indexOf(k.toLowerCase()); if (i < 0) { errors.push('NO MATCH ' + item.id + ' ' + p[1]); return; } t = t.slice(0, i) + '<span class="hl" data-w="' + p[0] + '">' + t.slice(i, i + k.length) + '</span>' + t.slice(i + k.length); });
+    h = '<div class="mix">' + italics(t) + '</div><div id="words">' + item.words.map(function (p) { const w = WORDS[p[0]]; return '<button class="wcard" data-w="' + p[0] + '">' + wordPic(w) + '<span><b>' + esc(w.ko) + '</b><i>' + esc(w.en) + '</i></span></button>'; }).join('') + '</div>';
+  } else { h = '<div class="ko">' + spans(item.ko) + '</div>'; if (level === 2) h += '<div class="en">' + italics(esc(item.en)) + '</div>'; }
+  $('text').innerHTML = h; syncBar();
+}
+function syncBar() { document.documentElement.style.setProperty('--bar-h', $('bar').offsetHeight + 'px'); stage.layout(); }
+
+/* ------------------------------------------------------------------ */
+/* Voice: your own files in audio/ first, then the ones in voice.js,   */
+/* then the voice built into the device                                */
+/* ------------------------------------------------------------------ */
+const synth = (!params.has('nospeech') && 'speechSynthesis' in window && typeof window.SpeechSynthesisUtterance !== 'undefined') ? window.speechSynthesis : null;
+let speakToken = 0, curAudio = null, curAudioDone = null, lastUtter = null;
+const audioState = {}, audioCache = {};
+function probe(url) {
+  if (audioState[url]) return; audioState[url] = 'pending';
+  try {
+    const a = new Audio(); a.preload = 'auto';
+    a.addEventListener('canplaythrough', function () { audioState[url] = 'ok'; audioCache[url] = a; }, { once: true });
+    a.addEventListener('error', function () { if (audioState[url] !== 'ok') audioState[url] = 'missing'; }, { once: true });
+    a.src = url;
+    const made = (window.VOICE_FILES || {})[decodeURIComponent(url).replace(/^audio\/|\.mp3$/g, '')];
+    if (made) { const b = new Audio(); b.preload = 'auto'; b.addEventListener('canplaythrough', function () { if (!audioCache[url]) { audioCache[url] = b; } audioState[url] = 'ok'; }, { once: true }); b.src = made; }
+  } catch (e) { audioState[url] = 'missing'; }
+}
+function lineUrl(item) { return 'audio/' + item.id + (level === 1 ? '-en' : '-ko') + '.mp3'; }
+function wordUrl(ko) { return 'audio/word-' + encodeURIComponent(ko.replace(/[!?]/g, '')) + '.mp3'; }
+function probeAll() {
+  if (location.protocol === 'file:' && params.has('noaudio')) return;
+  STORY.pages.forEach(function (it) { probe('audio/' + it.id + '-ko.mp3'); probe('audio/' + it.id + '-en.mp3'); });
+  Object.keys(WORDS).forEach(function (k) { probe(wordUrl(WORDS[k].ko)); }); probe('audio/end-ko.mp3');
+}
+function voices() { try { return synth ? (synth.getVoices() || []) : []; } catch (e) { return []; } }
+function pickVoice(lang) {
+  const norm = function (v) { return (v.lang || '').replace('_', '-').toLowerCase(); };
+  let c = voices().filter(function (v) { return norm(v).indexOf(lang === 'ko' ? 'ko' : 'en') === 0; });
+  if (lang === 'en') { const us = c.filter(function (v) { return norm(v) === 'en-us'; }); if (us.length) c = us; }
+  return c.find(function (v) { return v.localService; }) || c[0] || null;
+}
+let litTimer = 0;
+function unlight() { clearInterval(litTimer); document.querySelectorAll('#text .now, #wall .now').forEach(function (e) { e.classList.remove('now'); }); }
+function light(at) { let hit = null; document.querySelectorAll('#text .w').forEach(function (e) { e.classList.remove('now'); if (+e.dataset.at <= at) hit = e; }); if (hit) hit.classList.add('now'); }
+// Light the words in step with the voice. "total" is the length in ms: known for a recording, estimated for the device voice.
+function follow(len, total, from) { clearInterval(litTimer); const t0 = performance.now(); litTimer = setInterval(function () { const k = (performance.now() - t0) / total; if (k >= 1) { clearInterval(litTimer); return; } light((from || 0) + k * len); }, 60); }
+function speakSeg(seg, pitch) {
+  return new Promise(function (res) {
+    if (!synth) { setTimeout(res, seg.dwell || 0); return; }
+    let done = false, tm = 0, bounds = false;
+    const fin = function () { if (!done) { done = true; clearTimeout(tm); res(); } };
+    try {
+      const u = new SpeechSynthesisUtterance(seg.text); u.lang = seg.lang === 'ko' ? 'ko-KR' : 'en-US';
+      const v = pickVoice(seg.lang); if (v) u.voice = v;   // voices are re-queried before every utterance
+      u.rate = VOICE.rate; u.pitch = pitch || 1; u.onend = fin; u.onerror = fin;
+      u.onstart = function () { if (done) return; if (seg.line) follow(seg.text.length, seg.text.length * 165 / VOICE.rate, seg.at); };
+      if (seg.line) u.onboundary = function (e) { if (done || e.name === 'sentence') return; if (!bounds) { bounds = true; clearInterval(litTimer); } light(seg.at + e.charIndex); };
+      lastUtter = u; tm = setTimeout(fin, 2500 + seg.text.length * 280); synth.speak(u);
+    } catch (e) { fin(); }
+  });
+}
+function stopAll() {
+  speakToken++; unlight(); sound.duck(false);
+  if (curAudio) { try { curAudio.pause(); } catch (e) {} curAudio = null; }
+  if (curAudioDone) { const f = curAudioDone; curAudioDone = null; f(false); }
+  if (synth) { try { synth.cancel(); } catch (e) {} }
+}
+function playFile(url, len) {
+  return new Promise(function (res) {
+    if (audioState[url] !== 'ok' || params.has('nospeech')) { res(false); return; }
+    const a = audioCache[url]; curAudio = a; curAudioDone = res;
+    const fin = function (ok) { if (curAudioDone === res) { curAudioDone = null; curAudio = null; res(ok); } };
+    a.onended = function () { fin(true); }; a.onerror = function () { fin(false); };
+    try { a.currentTime = 0; const p = a.play(); if (len && a.duration > 0) follow(len, a.duration * 1000); if (p && p.catch) p.catch(function () { unlight(); fin(false); }); } catch (e) { fin(false); }
+  });
+}
+async function utter(url, segs, pitch, len) {
+  const token = speakToken; sound.duck(true); let ok = false;
+  if (url && await playFile(url, len)) ok = token === speakToken;
+  else if (token === speakToken) { ok = true; for (const s of segs) { if (token !== speakToken) { ok = false; break; } await speakSeg(s, s.pitch || pitch); } ok = ok && token === speakToken; }
+  if (token === speakToken) { unlight(); sound.duck(false); }
+  return ok;
+}
+function pause(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+// Say one taught word: its card, its English word and its label in the picture light up together.
+async function teach(key) {
+  const w = WORDS[key]; unlight(); document.querySelectorAll('[data-w="' + key + '"]').forEach(function (e) { e.classList.add('now'); });
+  if (phase === 'line') stage.tag(w.ko, w.at); return utter(wordUrl(w.ko), [{ text: w.ko, lang: 'ko', dwell: 900 }], 1);
+}
+// The controls fade a few seconds into a page and come back when the reading ends, or on any tap.
+let reading = 0, quietTimer = 0;
+function wake() { clearTimeout(quietTimer); document.body.classList.remove('quiet'); if (reading) quietTimer = setTimeout(function () { if (reading && phase === 'line') document.body.classList.add('quiet'); }, 2600); }
+async function sayItem(item) {
+  stopAll(); const token = speakToken; reading = token; wake();
+  try { await readItem(item, token); } finally { if (reading === token) { reading = 0; wake(); } }
+}
+async function readItem(item, token) {
+  const one = level === 1;
+  let ok = await utter(lineUrl(item), lineSegs(one ? item.en : item.ko, one ? 'en' : 'ko', item.voice), 1, one ? 0 : item.ko.length);
+  if (one) for (const p of item.words) { if (!ok || token !== speakToken) return; await pause(350); if (token !== speakToken) return; ok = await teach(p[0]); }
+  if (ok && token === speakToken && current === item && phase === 'line') nextBtn.classList.add('ready');
+}
+function note(msg) { const n = $('note'); n.textContent = msg; n.classList.remove('hidden'); setTimeout(function () { n.classList.add('hidden'); }, 9000); }
+let voiceChecked = false;
+function checkVoices(final) {
+  if (voiceChecked) return;
+  if (params.has('nospeech') || window.VOICE_FILES) return;
+  if (!synth) { voiceChecked = true; note('This browser cannot speak. The subtitles still work.'); return; }
+  if (!voices().length && !final) return;
+  voiceChecked = true;
+  if (!pickVoice('ko')) note('No Korean voice was found on this device. The subtitles still work.');
+}
+if (synth && synth.addEventListener) synth.addEventListener('voiceschanged', function () { checkVoices(false); });
+setTimeout(function () { checkVoices(true); }, 2500); checkVoices(false);
+$('note').addEventListener('click', function () { $('note').classList.add('hidden'); });
+
+/* ------------------------------------------------------------------ */
+/* Flow                                                                */
+/* ------------------------------------------------------------------ */
+let level = 1;
+try { const s = parseInt(localStorage.getItem('gotgam-level'), 10); if (s >= 1 && s <= 3) level = s; } catch (e) {}
+if (params.has('level')) { const pl = parseInt(params.get('level'), 10); if (pl >= 1 && pl <= 3) level = pl; }
+let phase = 'start', idx = 0, current = null, lockTimer = 0;
+const nextBtn = $('next'), backBtn = $('back'), LAST = STORY.pages.length - 1;
+$('dots').innerHTML = STORY.pages.map(function () { return '<i></i>'; }).join('');
+function paintLevel() { document.querySelectorAll('#levels button').forEach(function (b) { b.classList.toggle('on', +b.dataset.level === level); }); }
+function paintDots() { document.querySelectorAll('#dots i').forEach(function (d, i) { d.classList.toggle('on', i <= idx); }); backBtn.disabled = idx === 0; }
+function lockNext(ms) { clearTimeout(lockTimer); nextBtn.classList.remove('ready'); if (!ms) { nextBtn.disabled = false; return; } nextBtn.disabled = true; lockTimer = setTimeout(function () { nextBtn.disabled = false; }, Math.min(ms, 1500)); }
+function show(i) { idx = i; phase = 'line'; current = STORY.pages[i]; $('end').classList.add('hidden'); renderText(current); paintDots(); lockNext(stage.cue(current.cue)); sayItem(current); }
+function start() {
+  if (synth) { try { synth.cancel(); synth.resume(); } catch (e) {} }   // the first tap unlocks audio on iOS
+  sound.start(); $('start').classList.add('hidden'); document.body.classList.remove('cover'); stage.cue('reset'); show(0);
+}
+function advance(force) { if (phase !== 'line' || (nextBtn.disabled && !force)) return; stopAll(); if (idx < LAST) show(idx + 1); else openEnd(); }
+function goBack() { if (phase === 'end') { stopAll(); show(LAST); return; } if (phase !== 'line' || idx === 0) return; stopAll(); show(idx - 1); }
+$('wall').innerHTML = Object.keys(WORDS).map(function (k) { const w = WORDS[k]; return '<button class="tile" data-w="' + k + '"><img alt="" src="' + ART[w.pic].src + '"><b>' + esc(w.ko) + '</b><i>' + esc(w.en) + '</i></button>'; }).join('');
+function openEnd() {
+  phase = 'end'; stage.cue('hushWords'); $('endbig').textContent = STORY.end; $('end').classList.remove('hidden'); sound.chime();
+  utter('audio/end-ko.mp3', [{ text: STORY.end, lang: 'ko' }], 1);
+}
+function setLevel(n) { level = n; try { localStorage.setItem('gotgam-level', String(n)); } catch (e) {} paintLevel(); if (phase !== 'line') return; renderText(current); sayItem(current); }
+
+document.addEventListener('pointerdown', wake, true); document.addEventListener('keydown', wake, true);
+if (params.has('shelf')) { $('home').classList.remove('hidden'); document.body.classList.add('onshelf'); }
+$('play').addEventListener('click', start);
+$('replay').addEventListener('click', function () { stopAll(); start(); });
+nextBtn.addEventListener('click', function () { advance(false); }); backBtn.addEventListener('click', goBack); $('endback').addEventListener('click', goBack);
+$('repeat').addEventListener('click', function () { if (phase === 'line') sayItem(current); });
+$('music').classList.toggle('off', !sound.isOn()); $('music').addEventListener('click', function () { sound.start(); $('music').classList.toggle('off', !sound.toggle()); });
+document.querySelectorAll('#levels button').forEach(function (b) { b.addEventListener('click', function () { setLevel(+b.dataset.level); }); });
+[$('text'), $('wall')].forEach(function (box) { box.addEventListener('click', function (e) { const c = e.target.closest('[data-w]'); if (c) { stopAll(); teach(c.dataset.w); } }); });
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'ArrowLeft') { goBack(); return; }
+  if (e.key === 'ArrowRight' || ((e.key === ' ' || e.key === 'Enter') && !(e.target.closest && e.target.closest('button')))) { e.preventDefault(); if (phase === 'start') start(); else advance(false); }
+});
+window.addEventListener('resize', function () { syncBar(); if (phase === 'start') stage.cue('cover'); }); window.addEventListener('orientationchange', function () { setTimeout(syncBar, 250); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncBar);
+paintLevel(); syncBar(); stage.cue('cover'); probeAll();
+
+/* ------------------------------------------------------------------ */
+/* Test helpers/* Test helpers (used only with ?go=... or ?selftest=1 in the address)  */
+/* ------------------------------------------------------------------ */
+function goTo(step) {
+  start(); if (step === 'end') { show(LAST); openEnd(); return; }
+  const i = STORY.pages.findIndex(function (p) { return p.id === step; }); show(i < 0 ? 0 : i); stage.skip(parseFloat(params.get('t') || '4'));
+}
+async function selfTest() {
+  const out = [];
+  try {
+    for (const lv of [1, 2, 3]) {
+      setLevel(lv); if (phase === 'start') $('play').click(); else $('replay').click();
+      for (let i = 0; i <= LAST; i++) {
+        await pause(40); const p = STORY.pages[i], t = $('text').textContent;
+        if (current !== p) out.push('WRONG PAGE at ' + i);
+        if (lv === 1 && (document.querySelectorAll('.wcard').length !== p.words.length || document.querySelectorAll('.hl').length !== p.words.length)) out.push('WORD CARDS ' + p.id);
+        if (lv === 1 && $('text').querySelector('.mix').textContent !== p.en.replace(/\*/g, '')) out.push('L1 TEXT CHANGED ' + p.id);
+        if (lv > 1 && $('text').querySelector('.ko').textContent !== p.ko) out.push('KO TEXT CHANGED ' + p.id);
+        if (lv === 3 && /[A-Za-z]/.test(t)) out.push('ENGLISH AT L3 ' + p.id);
+        stage.skip(9); advance(true);
+      }
+      await pause(40); if (phase !== 'end' || $('end').classList.contains('hidden')) out.push('NO END');
+      goBack(); if (current !== STORY.pages[LAST]) out.push('BACK FROM END'); goBack(); if (current !== STORY.pages[LAST - 1]) out.push('BACK'); advance(true); advance(true);
+      $('endback').click(); for (let i = LAST; i > 0; i--) { if (current !== STORY.pages[i] || backBtn.disabled) out.push('BACK BUTTON ' + i); backBtn.click(); } if (idx !== 0 || !backBtn.disabled) out.push('BACK TO START'); while (phase === 'line') advance(true);
+      out.push('ok L' + lv);
+    }
+    if (document.querySelectorAll('.tile').length !== Object.keys(WORDS).length) out.push('WALL');
+  } catch (e) { out.push('EXC ' + e.message); }
+  $('testout').textContent = 'SELFTEST ' + out.concat(errors).join(' | ') + ' | speech=' + (synth ? 'on' : 'off') + ' art=' + (stage.ready() ? 'ready' : 'loading') + ' recordings=' + Object.keys(audioState).filter(function (k) { return audioState[k] === 'ok'; }).length + '/' + Object.keys(audioState).length;
+  document.title = 'TEST DONE';
+}
+if (params.has('selftest')) selfTest(); else if (params.has('go')) goTo(params.get('go'));
+</script>
+</body>
+</html>
